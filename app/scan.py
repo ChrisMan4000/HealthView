@@ -32,7 +32,7 @@ HV = HERE.parent
 DATA = Path(os.environ.get('HV_DATA') or (HV / 'data'))  # env override: used by the demo session
 CFG_FILE = Path(os.environ.get('HV_CFG') or (HV / 'healthview-config.json'))
 CACHE_V = 4
-VERSION = '1.4.1'
+VERSION = '1.5.0'
 APPLE_V = 3
 TMP = DATA / 'tmp'
 
