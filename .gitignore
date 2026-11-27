@@ -1,0 +1,12 @@
+data/
+data-demo/
+.venv/
+python/
+__pycache__/
+*.pyc
+*.bak*
+healthview-pin.json
+healthview-config.json
+/models/
+*.exe
+installer/Output/
