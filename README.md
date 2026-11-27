@@ -1,0 +1,138 @@
+<div align="center">
+
+<img src="docs/images/healthview-header.gif" alt="HealthView" width="920">
+
+*A private health dashboard that runs only on your PC. Your lab reports, doctor letters and invoices become one HUD.*
+
+<br>
+
+<img src="docs/images/dashboard.png" alt="HealthView dashboard (invented demo patient)" width="920">
+
+<br><br>
+
+<a href="https://github.com/ChrisMan4000/HealthView/releases/latest/download/HealthView-Setup.exe"><img src="docs/images/install-button.svg" alt="Download the Windows installer" width="420"></a>
+
+<sub>Windows 10/11. No admin rights. The installer is not code-signed, so SmartScreen may warn: click **More info**, then **Run anyway**.</sub>
+
+</div>
+
+> [!NOTE]
+> Every picture here shows an **invented demo patient** ("Laura Beispiel"). No real health data is in this repository.
+
+---
+
+## 🤝 The honest part
+
+I am **not a software developer**. HealthView was built together with an AI assistant (Claude), step by step, for my own health files. It works for me. It may break for you.
+
+- It is **not a medical device**. It does not diagnose and it does not give treatment advice.
+- Reference ranges and explanations are general information only. **Talk to your doctor about your results.**
+- Reading PDFs and scans is never perfect. Always check important numbers against the original document.
+
+## ✨ What you get
+
+| | |
+|---|---|
+| 🔎 **Automatic scan** | Point HealthView at one or **several folders** (add more any time in Settings). It reads PDFs, photos, scans (OCR), Excel files and the Apple Health `export.zip`, including subfolders and ZIP archives. |
+| 🧬 **Lab trends** | Every lab value over time, with its reference range, a plain-language note and a link to read more. |
+| ⚠️ **Attention list** | Latest values outside the range, sorted by how far out they are. |
+| 🫀 **3D body map** | A transparent body with your findings pinned to the matching organs. |
+| 🗓️ **Timeline** | All records on one time axis. Zoom, drag, click to open the document. |
+| 🏥 **Providers and costs** | Which doctors, labs and clinics are in your files, and what the bills added up to. |
+| 🏃 **Activity** | Steps, weight and heart rate from Apple Health. |
+| 💬 **Chat box (optional)** | Ask questions about your own data. Uses your local **LM Studio** and **whatever model you chose there**. Nothing loaded? It starts a Gemma 4 for you. Nothing leaves your PC. |
+| 🎭 **Demo mode** | No files yet? Click **DEMO** on the lock screen to explore with a freshly invented patient. |
+| 🔐 **PIN lock** | Without your PIN, nobody sees real data. |
+| 🧩 **Only what you have** | A box only shows when there is data for it. No lab values, no lab box. |
+| 📱 **Responsive** | Desktop, laptop, tablet and phone layouts. |
+
+<div align="center">
+
+<img src="docs/images/labs.png" alt="Lab trends" width="760">
+
+<br><br>
+
+<img src="docs/images/attention.png" alt="Attention list" width="460">&nbsp;&nbsp;<img src="docs/images/core.png" alt="Biometric core" width="360">
+
+<br><br>
+
+<img src="docs/images/providers.png" alt="Providers and costs" width="760">
+
+<br><br>
+
+<img src="docs/images/phone.png" alt="Phone layout" width="300">
+
+</div>
+
+## 🧰 What you need
+
+| Need | Why |
+|---|---|
+| Windows 10 or 11 | The installer and launcher are for Windows. |
+| Internet during setup | The installer downloads Python and a few packages. |
+| Your health files in one or more folders | PDFs, photos, scans, Excel, Apple Health `export.zip`. |
+| *(optional)* [LM Studio](https://lmstudio.ai) + any chat model | Only for the chat box. |
+
+## 🚀 Install
+
+**Easy way**
+
+1. Download **HealthView-Setup.exe** with the button at the top.
+2. Double-click it. If SmartScreen warns, click **More info** > **Run anyway**.
+3. Pick your health folder (add more folders if your files are spread out). The setup does the rest and shows its progress.
+4. Double-click the **HealthView** icon on your desktop. Choose a 4-digit PIN the first time.
+
+**Advanced way (git)**
+
+```powershell
+git clone https://github.com/ChrisMan4000/HealthView.git
+cd HealthView
+powershell -ExecutionPolicy Bypass -File .\install-healthview.ps1 -HealthFolder "C:\path\to\your\health\files"
+```
+
+## ⚙️ Optional parts
+
+- **Chat box:** install LM Studio and download any chat model (Gemma 4 is a good start). HealthView uses the model you have loaded in LM Studio. If none is loaded, it starts the local server and loads one when you click the chat box. When you close the tab, it stops only what it started. Set `HV_LLM_MODEL` to force one model.
+- **Zip passwords:** if your ZIP archives are protected, list the passwords in `healthview-config.json` (`zip_passwords`).
+
+## 🌐 Privacy and safety
+
+- The server listens on **127.0.0.1 only**. Other devices on your network cannot reach it.
+- HealthView **only reads** your files. It never changes, moves or uploads them.
+- No account, no cloud, no tracking.
+- Real data sits behind a **PIN** (stored as a salted PBKDF2 hash).
+- When you **close the browser tab**, HealthView stops its server and helpers by itself.
+- Because of 127.0.0.1, a phone cannot open HealthView on your PC. The phone layout is for small windows and for a future opt-in network mode.
+
+More in [PRIVACY.md](PRIVACY.md).
+
+## 🛠️ Troubleshooting
+
+- **Setup fails:** most often no internet. Run the installer again. The log is at `data\install.log` in the install folder (`%LOCALAPPDATA%\HealthView`).
+- **Dashboard empty:** check your folders in Settings (gear icon). Scan again with the HealthView icon.
+- **Chat says "starting local AI" for a long time:** open LM Studio once, make sure a chat model is downloaded, then try again.
+
+## 🧹 Uninstall
+
+Windows **Settings > Apps > HealthView > Uninstall**. This removes the program, its Python environment and its scan cache. **Your health files are never touched.**
+
+## 📜 License and thanks
+
+- Code: **MIT**.
+- 3D body model: **Z-Anatomy** (CC BY-SA), based on **BodyParts3D**.
+- [three.js](https://threejs.org) (MIT), [Inno Setup](https://jrsoftware.org/isinfo.php), [LM Studio](https://lmstudio.ai), Gemma 4.
+- The look follows my [IronMan J.A.R.V.I.S.](https://github.com/ChrisMan4000/IronMan-JARVIS) project.
+
+---
+
+## 🇩🇪 Auf Deutsch
+
+**HealthView** ist ein privates Gesundheits-Dashboard, das **nur auf Ihrem PC** läuft. Laborbefunde, Arztbriefe und Rechnungen aus einem Ordner werden automatisch gelesen und als ein HUD gezeigt: Zeitachse, Laborverläufe, 3D-Körperkarte, Kosten.
+
+- **Kein Medizinprodukt.** Keine Diagnose, keine Therapieempfehlung. Besprechen Sie Ihre Werte mit Ihrer Ärztin oder Ihrem Arzt.
+- **Datenschutz:** Der Server hört nur auf 127.0.0.1. Es wird nichts hochgeladen. Dateien werden nur gelesen. Echte Daten sind per PIN geschützt. Beim Schließen des Browser-Tabs beendet sich alles von selbst.
+- **Installation:** **HealthView-Setup.exe** laden, doppelklicken (SmartScreen: *Weitere Informationen* > *Trotzdem ausführen*), Gesundheitsordner wählen (mehrere möglich), fertig. Danach das Desktop-Symbol öffnen und beim ersten Start eine 4-stellige PIN wählen.
+- **DEMO:** Noch keine Dateien? Auf dem Sperrbildschirm **DEMO** klicken. Es erscheint eine frei erfundene Beispielperson.
+- **Chat-Box (optional):** mit lokalem LM Studio und dem Modell, das Sie dort gewählt haben. Ihre Fragen verlassen den PC nicht.
+- **Deinstallation:** *Einstellungen > Apps > HealthView*. Ihre Gesundheitsdateien bleiben unberührt.
+- **Sprache:** Die Oberfläche ist auf Deutsch und Englisch. Die Taste **DE / EN** oben (neben dem Schloss) wechselt die Sprache.

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>HealthView // J.A.R.V.I.S.</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="hv.css">
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<!-- PIN lock -->
+<div id="lock">
+  <canvas id="lockRing"></canvas>
+  <div id="lockBox">
+    <div class="lt">HEALTHVIEW</div>
+    <div class="ls" id="lockSub">SECURE MEDICAL ARCHIVE // ENTER PIN</div>
+    <div id="slots"><span></span><span></span><span></span><span></span></div>
+    <div id="lockMsg">&nbsp;</div>
+    <div id="pad"></div>
+    <button id="demoBtn" type="button">DEMO // RANDOM PATIENT</button>
+    <div class="ls" id="lockVer"></div>
+  </div>
+  <div id="bootLog"></div>
+</div>
+
+<!-- dashboard -->
+<div id="app" hidden>
+  <header id="top">
+    <div class="hl">
+      <div class="icons">
+        <button class="ib" id="bSet" title="Settings: name, blood group, weight, PIN, imports" aria-label="Settings"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="7" y="1" width="2" height="2" fill="#7fdcff"/><rect x="7" y="13" width="2" height="2" fill="#7fdcff"/><rect x="1" y="7" width="2" height="2" fill="#7fdcff"/><rect x="13" y="7" width="2" height="2" fill="#7fdcff"/><rect x="3" y="3" width="2" height="2" fill="#4aa9c9"/><rect x="11" y="3" width="2" height="2" fill="#4aa9c9"/><rect x="3" y="11" width="2" height="2" fill="#4aa9c9"/><rect x="11" y="11" width="2" height="2" fill="#4aa9c9"/><rect x="4" y="4" width="8" height="8" fill="#4aa9c9"/><rect x="6" y="6" width="4" height="4" fill="#02060b"/></svg></button>
+        <button class="ib" id="bRescan" title="Rescan the Health folder (only new or changed files are read)" aria-label="Rescan"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#7fdcff"/><rect x="3" y="3" width="2" height="1" fill="#7fdcff"/><rect x="11" y="3" width="2" height="1" fill="#7fdcff"/><rect x="2" y="4" width="1" height="7" fill="#7fdcff"/><rect x="13" y="4" width="1" height="3" fill="#7fdcff"/><rect x="11" y="6" width="5" height="1" fill="#ff9a3d"/><rect x="12" y="7" width="3" height="1" fill="#ff9a3d"/><rect x="13" y="8" width="1" height="1" fill="#ff9a3d"/><rect x="3" y="11" width="2" height="1" fill="#7fdcff"/><rect x="5" y="12" width="6" height="1" fill="#7fdcff"/><rect x="11" y="11" width="2" height="1" fill="#7fdcff"/></svg></button>
+        <button class="ib" id="bLock" title="Lock now" aria-label="Lock"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="5" y="2" width="6" height="1" fill="#7fdcff"/><rect x="4" y="3" width="1" height="4" fill="#7fdcff"/><rect x="11" y="3" width="1" height="4" fill="#7fdcff"/><rect x="3" y="7" width="10" height="7" fill="#4aa9c9"/><rect x="7" y="9" width="2" height="3" fill="#ff9a3d"/></svg></button>
+      </div>
+      <div class="who">
+        <div class="nm" id="pName">-</div>
+        <div class="chips" id="pChips"></div>
+      </div>
+      <button class="blood" id="pBlood" title="Blood group (click to set)"><span class="drop"></span><span id="pBloodV">?</span><small>BLOOD GROUP</small></button>
+    </div>
+    <canvas id="hTitle"></canvas>
+    <div class="hr">
+      <input id="q" type="search" placeholder="SEARCH ALL DOCUMENTS..." autocomplete="off" spellcheck="false">
+      <div id="clock"></div>
+      <div class="sub" id="ver"></div>
+    </div>
+  </header>
+  <div id="topStats"></div>
+  <div id="scanBar" hidden><div id="scanFill"></div><span id="scanTxt"></span></div>
+
+  <main id="grid">
+    <section class="pn" id="pTime" data-title="HEALTH TIMELINE // ALL RECORDS" data-opts="EVENTS|HEAT">
+      <div class="pc"><div id="laneKey"></div><canvas id="cTime"></canvas><div class="hint">WHEEL = ZOOM // DRAG = MOVE // CLICK = OPEN</div></div>
+    </section>
+
+    <section class="pn" id="pBody" data-title="BIOMETRIC AVATAR // 3D BODY MAP" data-opts="ALL|ISSUES">
+      <div class="pc"><canvas id="cBody3d"></canvas><canvas id="cBody"></canvas></div>
+    </section>
+
+    <section class="pn" id="pCore" data-title="BIOMETRIC CORE" data-opts="SYSTEMS|RADAR">
+      <div class="pc"><canvas id="cCore"></canvas><div id="coreList"></div></div>
+    </section>
+
+    <section class="pn" id="pLab" data-title="LAB TRENDS // ANALYSIS" data-opts="SINGLE|OVERLAY|HEATMAP">
+      <div class="pc labwrap">
+        <div id="mList"></div>
+        <div id="mMain">
+          <div id="mHead"></div>
+          <canvas id="cLab"></canvas>
+          <div id="mInfo"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pn" id="pAlert" data-title="ATTENTION // OUT OF RANGE" data-opts="LATEST|HISTORY">
+      <div class="pc"><div id="sevKey"></div><div class="scroll" id="alerts"></div></div>
+    </section>
+
+    <section class="pn" id="pDiag" data-title="CONDITIONS // GENETICS // TESTS" data-opts="GROUPS|MAP">
+      <div class="pc scroll" id="diag"></div>
+    </section>
+
+    <section class="pn" id="pAct" data-title="ACTIVITY // APPLE HEALTH" data-opts="STEPS|CALENDAR|WEEKDAY|METRICS">
+      <div class="pc"><canvas id="cAct"></canvas><div id="actNote" class="hint"></div></div>
+    </section>
+
+    <section class="pn" id="pArch" data-title="RECORD ARCHIVE" data-opts="DONUT|HEATMAP">
+      <div class="pc"><canvas id="cArch"></canvas></div>
+    </section>
+
+    <section class="pn" id="pFind" data-title="DOCUMENT INTEL // SUMMARY">
+      <div class="pc fwrap">
+        <div class="scroll" id="fSum"></div>
+        <div class="scroll" id="fTypes"></div>
+      </div>
+    </section>
+
+    <section class="pn" id="pProv" data-title="PROVIDERS // COSTS" data-opts="COST BARS|COST HEATMAP">
+      <div class="pc fwrap">
+        <div class="scroll" id="fProv"></div>
+        <div class="fcost"><canvas id="cCost"></canvas></div>
+      </div>
+    </section>
+  </main>
+  <div id="chat">
+    <div id="chatLog"></div>
+    <div id="chatSt"></div>
+    <form id="chatForm" autocomplete="off">
+      <input id="chatIn" type="text" maxlength="1500" placeholder="ASK ABOUT YOUR HEALTH DATA // CLICK TO START LOCAL AI (LM STUDIO)" aria-label="Ask HealthView">
+      <button id="chatGo" type="submit">SEND</button>
+    </form>
+  </div>
+  <footer id="foot"></footer>
+</div>
+
+<div id="modal"></div>
+
+<div id="tip" hidden></div>
+<script src="i18n-de.js"></script><script src="i18n.js"></script><script src="knowledge.js"></script><script src="knowledge-de.js"></script>
+<script src="hv.js"></script>
+<script type="module" src="hv-avatar3d.js"></script>
+
+</body>
+</html>

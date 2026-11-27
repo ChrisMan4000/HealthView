@@ -1,0 +1,14 @@
+HealthView third-party material
+
+Code in this repository: MIT (see LICENSE), except as listed below.
+
+app/web/hv-body.glb  (3D body model)
+  Derived from Z-Anatomy (https://www.z-anatomy.com), licensed CC BY-SA 4.0,
+  which in turn builds on BodyParts3D (The Database Center for Life Science,
+  CC BY-SA 2.1 Japan). The model file stays under CC BY-SA 4.0: if you share a
+  modified copy, share it under the same license and keep this credit.
+
+app/web/vendor/three/  three.js, MIT (see its LICENSE.txt).
+
+app/web/knowledge.js  General marker explanations written from public sources
+  (e.g. MedlinePlus). Information only, not medical advice.
