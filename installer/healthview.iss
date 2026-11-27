@@ -73,7 +73,7 @@ german.FinishOk=HealthView ist installiert.%n%n1. Doppelklick auf das HealthView
 german.FinishFail=Das Setup-Skript endete mit Code %1.%n%nDetails: %2%n%nMeist fehlte das Internet oder es war blockiert. Starten Sie dieses Setup erneut oder lesen Sie die README (Fehlersuche).
 
 [Files]
-Source: "..\*"; DestDir: "{app}"; Excludes: "installer,data,data-demo,.venv,python,.git,.github,*.exe,__pycache__,*.pyc,healthview-pin.json,healthview-config.json"; Flags: recursesubdirs createallsubdirs
+Source: "..\*"; DestDir: "{app}"; Excludes: "installer,docs,data,data-demo,.venv,python,.git,.github,*.exe,__pycache__,*.pyc,healthview-pin.json,healthview-config.json"; Flags: recursesubdirs createallsubdirs
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\start-healthview.ps1"""; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent runhidden; Check: SetupOk

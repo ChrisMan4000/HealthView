@@ -41,7 +41,7 @@ SKIP_EXT = {'.dll', '.exe', '.config', '.manifest', '.nlp', '.cch', '.chm', '.vx
 IMG_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.tif', '.tiff', '.bmp', '.gif', '.webp'}
 AUDIO_EXT = {'.mp3', '.m4a', '.wav', '.aac'}
 VIDEO_EXT = {'.mov', '.mp4', '.avi'}
-SKIP_DIRS = {'dcsview', '$recycle.bin', 'node_modules', '__pycache__', '.git'}
+SKIP_DIRS = {'dcsview', '$recycle.bin', 'node_modules', '__pycache__', '.git', 'docs-images'}
 
 
 # ---------------------------------------------------------------- small helpers
@@ -1202,7 +1202,7 @@ def main():
         if d.resolve() == hv_res or hv_res in d.resolve().parents:
             dns[:] = []
             continue
-        if 'app' in dns and 'healthview' in d.name.lower() and (d / 'app' / 'scan.py').exists():
+        if 'app' in dns and (d / 'app' / 'scan.py').exists():
             dns[:] = []     # another HealthView program folder (source copy): not health data
             continue
         dns[:] = [x for x in dns if x.lower() not in SKIP_DIRS and not x.startswith('.')]
