@@ -1,28 +1,28 @@
-/* HealthView dashboard v1.5.2. All text from documents is inserted as text nodes only (never as HTML). */
+/* HealthView dashboard v1.5.3. All text from documents is inserted as text nodes only (never as HTML). */
 (function () {
 'use strict';
-var VERSION = 'v1.5.2';
+var VERSION = 'v1.5.3';
 var KB = window.HV_KB || {};
 var DEMO = false, TOKEN = null, D = null, TEXTS = null, SEL = null, lastAct = Date.now();
 var CAT = {lab: ['LAB RESULTS', '#ff9a3d'], imaging: ['IMAGING', '#7fdcff'], treatment: ['TREATMENT', '#8fe6b8'],
-  vaccination: ['VACCINATION', '#b9a7ff'], dental: ['DENTAL', '#f2e6a0'], sleep: ['SLEEP', '#6fb6ff'],
-  prescription: ['PRESCRIPTION', '#ffc46b'], care: ['CARE / PFLEGE', '#e39ad6'], legal: ['FORMS', '#9fb7c4'],
-  invoice: ['INVOICES', '#c9d66b'], photo: ['PHOTOS', '#4a8fd9'], info: ['INFO', '#6d8794'], document: ['DOCUMENTS', '#8aa4b0'], audio: ['AUDIO', '#6d8794']};
+  vaccination: ['VACCINATION', '#b9a7ff'], dental: ['DENTAL', '#ffd166'], sleep: ['SLEEP', '#6fb6ff'],
+  prescription: ['PRESCRIPTION', '#ff9a3d'], care: ['CARE / PFLEGE', '#e39ad6'], legal: ['FORMS', '#8aa4b0'],
+  invoice: ['INVOICES', '#c9d66b'], photo: ['PHOTOS', '#6fb6ff'], info: ['INFO', '#8aa4b0'], document: ['DOCUMENTS', '#8aa4b0'], audio: ['AUDIO', '#8aa4b0']};
 var LANES = [['lab', 'LAB RESULTS', ['lab']], ['imaging', 'IMAGING', ['imaging']], ['treat', 'TREATMENT', ['treatment', 'dental', 'sleep', 'care']],
   ['vacc', 'VACCINATION', ['vaccination']], ['docs', 'DOCUMENTS', ['prescription', 'invoice', 'legal', 'info', 'document', 'audio']], ['photo', 'PHOTOS', ['photo']]];
 var C = 'rgb(60,190,235)', O = '#ff9a3d', G = '#8fe6b8', Y = '#ffd166', R = '#ff4d4d', DIM = 'rgba(180,230,255,.62)';
 var SEVC = [G, Y, O, R], SEVN = ['IN RANGE', 'MILD', 'MODERATE', 'SEVERE'];
-var PAL = ['#7fdcff', '#ff9a3d', '#8fe6b8', '#e39ad6', '#ffd166', '#b9a7ff', '#ff6b6b', '#6fb6ff'];
+var PAL = ['#7fdcff', '#ff9a3d', '#8fe6b8', '#b9a7ff', '#ffd166'];
 var SYS = [['IRON', ['ferritin', 'tsat', 'iron', 'transf']], ['LIVER', ['ggt', 'alt', 'ast', 'ap', 'ldh', 'bili']], ['KIDNEY', ['crea', 'egfr', 'uric']],
   ['LIPIDS', ['chol', 'hdl', 'ldl', 'trig']], ['SUGAR', ['glucose', 'hba1c']], ['BLOOD', ['hgb', 'hct', 'rbc', 'wbc', 'plt', 'mcv', 'mch', 'mchc', 'rdw']],
   ['VITAMINS', ['vitd', 'b12', 'folate']], ['THYROID', ['tsh']], ['PROSTATE', ['psa']], ['HEART', ['bp', 'qtc', 'qrs', 'pq', 'qt']]];
 var RELATED = [['IRON PANEL', ['ferritin', 'tsat', 'iron', 'transf']], ['LIVER PANEL', ['ggt', 'alt', 'ast', 'ap', 'bili', 'ldh']], ['LIPIDS', ['chol', 'ldl', 'hdl', 'trig']],
   ['BLOOD COUNT', ['hgb', 'hct', 'rbc', 'wbc', 'plt']], ['RED CELLS', ['mcv', 'mch', 'mchc', 'rdw']], ['VITAMINS', ['vitd', 'b12', 'folate']],
   ['KIDNEY', ['crea', 'egfr', 'uric']], ['SUGAR', ['glucose', 'hba1c', 'trig']], ['WHITE CELLS', ['neut_p', 'lymph_p', 'mono_p', 'eos_p', 'baso_p']]];
-var ICDG = [['I', 'HEART & CIRCULATION', '#ff6b6b'], ['E', 'METABOLISM & HORMONES', '#ffd166'], ['K', 'DIGESTION', '#ffc46b'], ['M', 'MUSCLES, BONES & BACK', '#8fe6b8'],
+var ICDG = [['I', 'HEART & CIRCULATION', '#ff4d4d'], ['E', 'METABOLISM & HORMONES', '#ffd166'], ['K', 'DIGESTION', '#ff9a3d'], ['M', 'MUSCLES, BONES & BACK', '#8fe6b8'],
   ['G', 'NERVES & SLEEP', '#6fb6ff'], ['F', 'STRESS & PSYCHE', '#b9a7ff'], ['J', 'LUNGS & ALLERGIES', '#7fdcff'], ['N', 'KIDNEY & URINARY', '#e39ad6'],
   ['A', 'INFECTIONS & SKIN', '#c9d66b'], ['B', 'INFECTIONS & SKIN', '#c9d66b'], ['L', 'INFECTIONS & SKIN', '#c9d66b'], ['C', 'TUMOURS', '#ff4d4d'], ['D', 'BLOOD & TUMOURS', '#ff4d4d'],
-  ['H', 'EYES & EARS', '#9fb7c4'], ['R', 'SYMPTOMS', '#ffc46b'], ['Z', 'HISTORY & STATUS', '#8aa4b0']];
+  ['H', 'EYES & EARS', '#8aa4b0'], ['R', 'SYMPTOMS', '#ff9a3d'], ['Z', 'HISTORY & STATUS', '#8aa4b0']];
 var OPT = {};
 try { OPT = JSON.parse(localStorage.getItem('hvOpt') || '{}'); } catch (e) { OPT = {}; }
 var OV = null, OVOFF = {};
@@ -118,7 +118,7 @@ function buildOpts() {
 }
 function renderPanel(id) {
   if (!D) return;
-  ({pTime: drawTimeline, pCore: renderCore, pLab: renderMarkers, pAlert: renderAlerts, pDiag: renderDiag, pAct: drawActivity, pArch: drawArchive, pProv: drawCosts, pBody: bodyLayout}[id] || function () {})();
+  ({pTime: drawTimeline, pCore: renderCore, pLab: renderMarkers, pAlert: renderAlerts, pDiag: renderDiag, pAct: drawActivity, pArch: drawArchive, pProv: drawCosts, pFut: renderFuture, pBody: bodyLayout}[id] || function () {})();
 }
 
 /* ---------------- lock screen */
@@ -285,7 +285,7 @@ function renderAll() {
   panelVis();
   renderHeader(); renderLane();
   if (pv('pTime')) drawTimeline(); if (pv('pCore')) renderCore(); if (pv('pLab')) renderMarkers(); if (pv('pAlert')) renderAlerts();
-  if (pv('pDiag')) renderDiag(); if (pv('pAct')) drawActivity(); if (pv('pArch')) drawArchive(); if (pv('pFind') || pv('pProv')) renderIntel(); if (pv('pBody')) bodyLayout();
+  if (pv('pDiag')) renderDiag(); if (pv('pAct')) drawActivity(); if (pv('pArch')) drawArchive(); if (pv('pFut')) renderFuture(); if (pv('pProv')) renderIntel(); if (pv('pBody')) bodyLayout();
 }
 /* a panel only shows when there is data for it; the grid then flows without gaps */
 function pv(id) { var s = $(id); return !!s && !s.hidden; }
@@ -293,7 +293,7 @@ function panelVis() {
   var L = D.labs || [], act = D.activity || {}, p = D.person || {}, nf = (D.files || []).length, dg = (D.diagnoses || []).length, ql = (D.quals || []).length;
   var hasAct = Object.keys(act).some(function (k) { return act[k] && act[k].length; });
   var v = {pTime: (D.events || []).length > 0, pBody: L.length > 0 || dg > 0 || ql > 0, pCore: L.length > 0 || hasAct || !!p.dob || !!p.weight, pLab: L.length > 0, pAlert: L.length > 0,
-    pDiag: dg > 0 || ql > 0, pAct: hasAct, pArch: nf > 0, pFind: nf > 0, pProv: (D.providers || []).length > 0 || (D.costs || []).length > 0};
+    pDiag: dg > 0 || ql > 0, pAct: hasAct, pArch: nf > 0, pFut: nf > 0 || dg > 0 || L.length > 0 || !!p.dob, pProv: (D.providers || []).length > 0 || (D.costs || []).length > 0};
   var hid = false, any = false;
   Object.keys(v).forEach(function (id) { var s = $(id); if (s) { s.hidden = !v[id]; if (!v[id]) hid = true; else any = true; } });
   $('grid').classList.toggle('flow', hid); $('app').classList.toggle('flow', hid);
@@ -326,7 +326,7 @@ var TL = {x0: 0, x1: 0, drag: null, hits: []};
 function lanes() { var seen = {}; D.events.forEach(function (e) { seen[e.cat] = 1; }); return LANES.filter(function (l) { return l[2].some(function (c) { return seen[c]; }); }); }
 function renderLane() {
   var k = clear($('laneKey')), seen = {}; D.events.forEach(function (e) { seen[e.cat] = 1; });
-  Object.keys(CAT).filter(function (c) { return seen[c]; }).forEach(function (c) { var s = el('span'); var i = el('i'); i.style.background = CAT[c][1]; s.appendChild(i); s.appendChild(document.createTextNode(CAT[c][0])); k.appendChild(s); });
+  Object.keys(CAT).filter(function (c) { return seen[c]; }).forEach(function (c) { var s = el('span'); var i = el('i'); i.style.background = CAT[c][1]; s.appendChild(i); s.appendChild(document.createTextNode(CAT[c][0])); s.className = 'lk'; s.title = 'Click: list all ' + CAT[c][0]; s.onclick = function () { openCat([c], CAT[c][0]); }; k.appendChild(s); });
   var ds = D.events.map(function (e) { return t2ms(e.date); }).filter(isFinite);
   if (!TL.x0) { TL.x0 = (ds.length ? Math.min.apply(0, ds) : Date.now() - 3e11) - 2e10; TL.x1 = Date.now() + 1.5e10; }
 }
@@ -377,17 +377,47 @@ function tlEvents() {
   }, {passive: false});
   c.addEventListener('pointerdown', function (e) { TL.drag = {x: e.clientX, a: TL.x0, b: TL.x1, moved: false}; c.style.cursor = 'grabbing'; });
   window.addEventListener('pointercancel', function () { TL.drag = null; });
-  window.addEventListener('pointerup', function (e) { if (!TL.drag) return; var moved = TL.drag.moved; TL.drag = null; c.style.cursor = 'grab'; if (!moved) { var h = hitAt(e); if (h) openEvent(h.e); } });
+  window.addEventListener('pointerup', function (e) { if (!TL.drag) return; var moved = TL.drag.moved; TL.drag = null; c.style.cursor = 'grab'; if (!moved) { var h = hitAt(e); if (h) openEvent(h.e); else if (e.target === c) { var ln = laneAt(e); if (ln) openCat(ln[2], ln[1]); } } });
   window.addEventListener('pointermove', function (e) {
     if (TL.drag) { var r = c.getBoundingClientRect(), dx = e.clientX - TL.drag.x; if (Math.abs(dx) > 3) TL.drag.moved = true;
       var per = (TL.drag.b - TL.drag.a) / (r.width - 126); TL.x0 = TL.drag.a - dx * per; TL.x1 = TL.drag.b - dx * per; drawTimeline(); return; }
     if (e.target !== c) return;
-    var h = hitAt(e);
+    var h = hitAt(e), ln = !h && laneAt(e);
+    if (ln) { showTip(e.clientX, e.clientY, [ln[1], 'CLICK = LIST ALL RECORDS OF THIS TYPE']); c.style.cursor = 'pointer'; return; }
     if (h) { var ev = h.e; showTip(e.clientX, e.clientY, [ev.title, fmtD(ev.date) + (ev.end && ev.end !== ev.date ? ' - ' + fmtD(ev.end) : ''), ev.files.length + ' FILE(S)' + (ev.labs ? ' // ' + ev.labs + ' LAB VALUES' : ''), 'CLICK TO OPEN']); c.style.cursor = 'pointer'; }
     else { hideTip(); c.style.cursor = 'grab'; }
   });
   c.addEventListener('mouseleave', hideTip);
 }
+function openCatSummary(k) {
+  var name = (CAT[k] || [k])[0], all = D.files.filter(function (x) { return !x.dup; }), fl = all.filter(function (x) { return x.cat === k; });
+  var b = drawer(name + ' // SUMMARY & ANALYSIS', fl.length + ' FILE(S)', function () { openCatSummary(k); });
+  var dated = fl.filter(function (x) { return /^\d{4}/.test(x.date || ''); }).sort(function (a, c) { return a.date < c.date ? -1 : 1; });
+  var first = dated[0], last = dated[dated.length - 1], yc = {}, ext = {}, fol = {}, bytes = 0;
+  fl.forEach(function (x) { var y = (x.date || '').slice(0, 4); if (/^\d{4}$/.test(y)) yc[y] = (yc[y] || 0) + 1; ext[x.ext] = (ext[x.ext] || 0) + 1; bytes += x.size || 0; var f1 = (x.rel || '').split(/[\\/]/)[0]; if (f1) fol[f1] = (fol[f1] || 0) + 1; });
+  var ys = Object.keys(yc).sort(), peak = ys.sort(function (a, c) { return yc[c] - yc[a]; })[0]; ys.sort();
+  fitModal(b, 'sm');
+  var span = first ? (last.date.slice(0, 4) === first.date.slice(0, 4) ? first.date.slice(0, 4) : first.date.slice(0, 4) + '-' + last.date.slice(0, 4)) : '-', ya0 = last ? fyAgo(last.date) : null;
+  kpis(b, [['FILES', fl.length, ccol(k)], ['OF ARCHIVE', Math.round(fl.length / Math.max(1, all.length) * 100) + ' %'], ['YEARS', span], ['NEWEST', ya0 == null ? '-' : ya0 < 1 ? Math.max(1, Math.round(ya0 * 12)) + ' MO AGO' : ya0.toFixed(1) + ' Y AGO', ya0 > 2 ? O : G]]);
+  b.appendChild(el('div', 'sec', 'WHAT STANDS OUT'));
+  var an = [];
+  if (ys.length > 1) { var gaps = []; for (var y = +ys[0]; y <= +ys[ys.length - 1]; y++) if (!yc[y]) gaps.push(y); if (gaps.length) an.push('No records in: ' + gaps.join(', ') + '. Gaps can mean a missing upload or no visit.'); else an.push('Records exist in every year of the span: good coverage.'); }
+  if (last && fyAgo(last.date) > 2) an.push('Newest record is over 2 years old. Check if a follow-up is due (see FUTURE DIAGNOSTIC).');
+  if (k === 'lab') { var lat = latestPerKey(), ks = Object.keys(lat), bad = ks.filter(function (x) { return sev(lat[x]).lvl >= 2; }); an.push(ks.length + ' markers tracked; ' + bad.length + ' currently moderate or severe' + (bad.length ? ': ' + bad.slice(0, 8).map(function (x) { return mLabel ? mLabel(x) : x; }).join(', ') + (bad.length > 8 ? ' ...' : '') : '') + '.'); }
+  if (k === 'invoice') { var tot = (D.costs || []).reduce(function (s, c) { return s + (c.amount || 0); }, 0); if (tot) an.push('Total cost on file: ' + eur(tot) + ' over ' + (D.costs || []).length + ' item(s).'); }
+  var ek = Object.keys(ext).sort(function (a, c) { return ext[c] - ext[a]; }); an.push('Formats: ' + ek.map(function (e) { return e.toUpperCase() + ' ' + ext[e]; }).join(', ') + '.');
+  var fk = Object.keys(fol).sort(function (a, c) { return fol[c] - fol[a]; }).slice(0, 4); if (fk.length) an.push('Main folders: ' + fk.map(function (e) { return e + ' (' + fol[e] + ')'; }).join(', ') + '.');
+  an.forEach(function (t) { pt(b, t, /No records in|over 2 years|moderate or severe/.test(t) ? O : null); });
+  var mx = Math.max.apply(null, ys.map(function (y) { return yc[y]; }).concat([1]));
+  if (ys.length) { b.appendChild(el('div', 'sec', 'FILES PER YEAR')); ys.forEach(function (y) { var r = el('div', 'fm', y + '  ' + '█'.repeat(Math.max(1, Math.round(yc[y] / mx * 24))) + '  ' + yc[y]); r.style.color = ccol(k); r.style.fontFamily = 'monospace'; b.appendChild(r); }); }
+  var bt = el('div', 'btns'), ob = el('button', '', 'SHOW ALL ' + fl.length + ' FILES'); ob.onclick = function () { openCat([k], name); }; bt.appendChild(ob); b.appendChild(bt);
+}
+function openCat(cats, title) {
+  var fl = D.files.filter(function (x) { return !x.dup && cats.indexOf(x.cat) >= 0; }).sort(function (a, b) { return (a.date || '') < (b.date || '') ? 1 : -1; });
+  openFiles(title, fl, 'ALL RECORDS OF THIS TYPE // NEWEST FIRST');
+}
+function laneAt(e) { var c = $('cTime'), r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x >= 118) return null;
+  var cats = lanes(), lh = (r.height - 22) / Math.max(1, cats.length), i = Math.floor((y - 6) / lh); return i >= 0 && i < cats.length ? cats[i] : null; }
 function hitAt(e) { var r = $('cTime').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 1e9;
   TL.hits.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < h.r && d < bd) { bd = d; best = h; } }); return best; }
 
@@ -429,7 +459,7 @@ function renderCore() {
 var CHITS = [];
 function coreLoop() {
   if (!D || $('app').hidden || !CORE) { coreAnim = null; return; }
-  var c = $('cCore'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, t = performance.now() / 1000, cx = W / 2, cy = H / 2 - 2, Rr = Math.min(W * .30, H * .36), sys = CORE.sys, n = sys.length;
+  var c = $('cCore'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, t = performance.now() / 1000, cx = W / 2, cy = (H - 16) / 2, Rr = Math.max(40, Math.min(W * .28, (H - 52) / 2 / 1.3)), sys = CORE.sys, n = sys.length;
   g.clearRect(0, 0, W, H); CHITS = [];
   if (opt('pCore') === 'RADAR') {
     for (var k = 1; k <= 4; k++) { g.strokeStyle = 'rgba(25,211,255,' + (k === 4 ? .4 : .12) + ')'; g.beginPath();
@@ -489,7 +519,7 @@ function renderMarkers() {
   if (mode === 'OVERLAY') ml.appendChild(el('div', 'hint', 'CLICK MARKERS TO ADD / REMOVE (MAX 8)'));
   Object.keys(groups).sort(function (a, b) { return (GORDER.indexOf(a) + 99) % 99 - (GORDER.indexOf(b) + 99) % 99; }).forEach(function (gname) {
     ml.appendChild(el('div', 'grp', gname.toUpperCase()));
-    groups[gname].sort(function (a, b) { return keys[b] - keys[a]; }).forEach(function (k) {
+    groups[gname].sort(function (a, b) { var sa = series(a), sb = series(b); return sev(sb[sb.length - 1]).lvl - sev(sa[sa.length - 1]).lvl || keys[b] - keys[a]; }).forEach(function (k) {
       var s = series(k), last = s[s.length - 1], sv = sev(last), inOv = OV.indexOf(k) >= 0;
       var r = el('div', 'm' + ((mode === 'OVERLAY' ? inOv : k === SEL) ? ' sel' : ''));
       var dt = el('span', 'dot'); dt.style.background = mode === 'OVERLAY' ? (inOv ? ovColor(k) : 'transparent') : SEVC[sv.lvl]; r.appendChild(dt);
@@ -499,12 +529,12 @@ function renderMarkers() {
       r.appendChild(el('span', 'ct', '×' + s.length));
       r.onclick = function () {
         if (opt('pLab') === 'OVERLAY') { var i = OV.indexOf(k); if (i >= 0) { if (OV.length > 1) OV.splice(i, 1); } else if (OV.length < 8) OV.push(k); }
-        else { SEL = k; OV = relatedFor(k)[1].filter(function (q) { return keys[q]; }); if (opt('pLab') === 'HEATMAP') setOpt('pLab', 'SINGLE'); }
+        else { SEL = k; OV = relatedFor(k)[1].filter(function (q) { return keys[q]; }); if (opt('pLab') === 'DRIFT') setOpt('pLab', 'SINGLE'); }
         renderMarkers(); };
       ml.appendChild(r);
     });
   });
-  if (mode === 'OVERLAY') drawOverlay(); else if (mode === 'HEATMAP') drawHeat(); else drawLab();
+  if (mode === 'OVERLAY') drawOverlay(); else if (mode === 'DRIFT') drawDrift(); else drawLab();
 }
 var LABHITS = [], HITBUF = [];
 function chartBase(c) { var f = fitCanvas(c); f.g.clearRect(0, 0, f.w, f.h); LABHITS = HITBUF = []; return f; }
@@ -584,37 +614,57 @@ function drawOverlay() {
   para(info, 'HOW TO READ //', 'Each marker is shown as % of its own normal range: 0% = lower limit, 100% = upper limit. Inside the green band = normal. So values with different units fit on one chart.');
   if (/ferritin|tsat/.test(keys.join())) para(info, 'IRON //', (KB.ferritin || {}).tip);
 }
-var HEATHITS = [];
-function drawHeat() {
-  var hd = clear($('mHead')); hd.appendChild(el('span', 't', 'HEATMAP // ALL MARKERS x YEARS')); hd.appendChild(el('span', 'rng', 'COLOUR = HOW FAR OUTSIDE THE NORMAL RANGE (LATEST VALUE PER YEAR)'));
-  var f = chartBase($('cLab')), g = f.g, W = f.w, H = f.h; HEATHITS = [];
-  var keys = Object.keys(keysWithData()), years = {};
-  D.labs.forEach(function (l) { years[l.date.slice(0, 4)] = 1; });
-  var ys = Object.keys(years).sort();
-  keys.sort(function (a, b) { var ga = (GORDER.indexOf(mGroup(a)) + 99) % 99, gb = (GORDER.indexOf(mGroup(b)) + 99) % 99; return ga - gb || (a < b ? -1 : 1); });
-  var L = 150, T = 16, ch = Math.max(6, (H - T - 4) / keys.length), cw = (W - L - 6) / ys.length, fs = Math.max(7, Math.min(11, ch - 1));
-  ys.forEach(function (y, j) { tx(g, y, L + cw * j + cw / 2, 11, 10, DIM, 'center'); });
-  keys.forEach(function (k, i) {
-    var y = T + i * ch; tx(g, mLabel(k).slice(0, 22), L - 6, y + ch / 2 + fs / 3, fs, DIM, 'right');
-    ys.forEach(function (yy, j) {
-      var vals = series(k).filter(function (l) { return l.date.slice(0, 4) === yy; });
-      if (!vals.length) { g.fillStyle = 'rgba(25,211,255,.04)'; g.fillRect(L + cw * j + 1, y + 1, cw - 2, ch - 2); return; }
-      var l = vals[vals.length - 1], sv = sev(l);
-      g.fillStyle = SEVC[sv.lvl]; g.globalAlpha = sv.lvl ? .35 + .2 * sv.lvl : .28; g.fillRect(L + cw * j + 1, y + 1, cw - 2, ch - 2); g.globalAlpha = 1;
-      if (l.how === 'ocr') { g.strokeStyle = '#c9a35e'; g.strokeRect(L + cw * j + 1.5, y + 1.5, cw - 3, ch - 3); }
-      if (cw > 34 && ch > 11) tx(g, fmtV(l.value), L + cw * j + cw / 2, y + ch / 2 + fs / 3, fs - 1, '#fff', 'center');
-      HEATHITS.push({x: L + cw * j, y: y, w: cw, h: ch, l: l, n: vals.length});
-    });
+var DRIFTHITS = [];
+/* DRIFT: every marker as one row on a "% of normal range" scale. Green band = normal. Trail = last 8 tests, big dot = latest, arrow = direction of change. Red first. */
+function drawDrift() {
+  var hd = clear($('mHead')); hd.appendChild(el('span', 't', 'DRIFT // WHERE EVERY VALUE SITS IN ITS NORMAL RANGE'));
+  hd.appendChild(el('span', 'rng', 'GREEN BAND = NORMAL // TRAIL = LAST 8 TESTS // ARROW = DIRECTION // RED FIRST'));
+  var f = chartBase($('cLab')), g = f.g, W = f.w, H = f.h; DRIFTHITS = [];
+  var rows = [];
+  Object.keys(keysWithData()).forEach(function (k) {
+    var s = series(k), b = band(k, s); if (!b) return;
+    var pts = s.map(function (l) { return {l: l, n: norm(l, b)}; }).filter(function (p) { return p.n != null && isFinite(p.n); }); if (!pts.length) return;
+    var last = pts[pts.length - 1]; rows.push({k: k, pts: pts.slice(-8), last: last, sv: sev(last.l, b), cnt: s.length});
   });
-  var info = clear($('mInfo'));
-  para(info, 'HOW TO READ //', 'Green = in range, yellow = mildly, orange = moderately, red = far outside. Gold frame = read by OCR. Click a cell to open its chart.');
+  rows.sort(function (a, b) { return b.sv.lvl - a.sv.lvl || Math.abs(b.last.n - 50) - Math.abs(a.last.n - 50); });
+  var T = 24, B = 8, L = Math.min(170, W * .3), R = 70, total = rows.length, maxR = Math.max(1, Math.floor((H - T - B) / 10)), more = Math.max(0, total - maxR);
+  rows = rows.slice(0, maxR);
+  var rh = Math.max(10, Math.min(30, (H - T - B) / Math.max(1, rows.length))), PW = W - L - R;
+  var X = function (n) { return L + (Math.max(-50, Math.min(150, n)) + 50) / 200 * PW; };
+  g.fillStyle = 'rgba(255,77,77,.06)'; g.fillRect(X(-50), T - 4, X(0) - X(-50), rows.length * rh + 6); g.fillRect(X(100), T - 4, X(150) - X(100), rows.length * rh + 6);
+  g.fillStyle = 'rgba(143,230,184,.11)'; g.fillRect(X(0), T - 4, X(100) - X(0), rows.length * rh + 6);
+  g.strokeStyle = 'rgba(143,230,184,.55)'; [0, 100].forEach(function (v) { g.beginPath(); g.moveTo(X(v) + .5, T - 4); g.lineTo(X(v) + .5, T + rows.length * rh + 2); g.stroke(); });
+  tx(g, 'TOO LOW', X(-25), 11, 9.5, '#ff4d4d', 'center'); tx(g, 'NORMAL', X(50), 11, 9.5, G, 'center'); tx(g, 'TOO HIGH', X(125), 11, 9.5, '#ff4d4d', 'center');
+  var fs = Math.max(8, Math.min(11.5, rh - 2));
+  rows.forEach(function (r, i) {
+    var y = T + i * rh, cy = y + rh / 2, col = SEVC[r.sv.lvl];
+    if (i % 2) { g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(0, y, W, rh); }
+    var nm = mLabel(r.k).replace(/\s*\(.*\)/, ''); tx(g, nm.length > 26 ? nm.slice(0, 25) + '…' : nm, L - 8, cy + fs / 3, fs, r.sv.lvl ? col : DIM, 'right');
+    var pts = r.pts;
+    if (pts.length > 1) { g.strokeStyle = 'rgba(127,220,255,.28)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(pts[0].n), cy);
+      pts.forEach(function (p, j) { if (j) g.lineTo(X(p.n), cy + ((j % 2) ? -1 : 1) * Math.min(2, rh * .12)); }); g.stroke(); }
+    pts.forEach(function (p, j) { if (j === pts.length - 1) return; g.fillStyle = 'rgba(127,220,255,' + (.15 + .5 * (j + 1) / pts.length) + ')'; g.beginPath(); g.arc(X(p.n), cy, 2.2, 0, 7); g.fill(); });
+    var lx = X(r.last.n), rr = Math.max(3.2, Math.min(6.5, rh / 3));
+    if (pts.length > 1) { var pv = pts[pts.length - 2], dir = r.last.n >= pv.n ? 1 : -1, better = Math.abs(r.last.n - 50) <= Math.abs(pv.n - 50);
+      if (Math.abs(r.last.n - pv.n) > 1) { g.fillStyle = better ? G : O; g.beginPath(); g.moveTo(lx + dir * (rr + 7), cy); g.lineTo(lx + dir * (rr + 1), cy - 3.5); g.lineTo(lx + dir * (rr + 1), cy + 3.5); g.closePath(); g.fill(); } }
+    g.shadowColor = col; g.shadowBlur = r.sv.lvl ? 10 : 4; g.fillStyle = col; g.beginPath(); g.arc(lx, cy, rr, 0, 7); g.fill(); g.shadowBlur = 0;
+    if (r.last.l.how === 'ocr') { g.strokeStyle = '#02060b'; g.lineWidth = 1.5; g.beginPath(); g.arc(lx, cy, rr * .45, 0, 7); g.stroke(); g.lineWidth = 1; }
+    if (r.last.n < -50 || r.last.n > 150) tx(g, r.last.n < 0 ? '«' : '»', lx + (r.last.n < 0 ? 10 : -10), cy + 4, 11, col, 'center');
+    var d = r.pts.length > 1 ? r.last.l.value - r.pts[r.pts.length - 2].l.value : 0;
+    tx(g, fmtV(r.last.l.value) + (d ? (d > 0 ? ' ↑' : ' ↓') : ''), W - 4, cy + fs / 3, fs, r.sv.lvl ? col : '#cfefff', 'right');
+    DRIFTHITS.push({k: r.k, y: y, h: rh, r: r});
+  });
+  if (more) tx(g, '+' + more + ' MORE MARKERS IN THE LIST (SINGLE VIEW)', L, H - 1, 9.5, DIM);
+  var info = clear($('mInfo')), bad = rows.filter(function (r) { return r.sv.lvl; }).length;
+  para(info, 'HOW TO READ //', bad + ' of ' + total + ' markers are outside their range. The further a dot sits from the green band, the bigger the gap. Faint dots are older tests. A green arrow means the last test moved toward normal, orange means away. Click a row to open its chart.');
 }
+function driftAt(e, c) { var r = c.getBoundingClientRect(), y = e.clientY - r.top; return DRIFTHITS.filter(function (h) { return y >= h.y && y < h.y + h.h; })[0]; }
 function labEvents() {
   var c = $('cLab');
   c.addEventListener('mousemove', function (e) {
     var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (opt('pLab') === 'HEATMAP') { var hh = HEATHITS.filter(function (h) { return x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h; })[0];
-      if (hh) { var l = hh.l; showTip(e.clientX, e.clientY, [mLabel(l.key), fmtV(l.value) + ' ' + l.unit + ' // ' + SEVN[sev(l).lvl], fmtD(l.date) + (hh.n > 1 ? ' (' + hh.n + ' VALUES THAT YEAR)' : ''), l.ref ? 'REF ' + l.ref : '']); c.style.cursor = 'pointer'; } else { hideTip(); c.style.cursor = ''; } return; }
+    if (opt('pLab') === 'DRIFT') { var hh = driftAt(e, c);
+      if (hh) { var l = hh.r.last.l; showTip(e.clientX, e.clientY, [mLabel(l.key), fmtV(l.value) + ' ' + l.unit + ' // ' + SEVN[hh.r.sv.lvl], fmtD(l.date) + ' // ' + hh.r.cnt + ' TEST(S)', l.ref ? 'REF ' + l.ref : '', 'CLICK = OPEN CHART']); c.style.cursor = 'pointer'; } else { hideTip(); c.style.cursor = ''; } return; }
     var best = null, bd = 14;
     LABHITS.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } });
     if (best) { var lb = best.l, f = fileById(lb.src); c.style.cursor = 'pointer';
@@ -623,7 +673,7 @@ function labEvents() {
   });
   c.addEventListener('mouseleave', hideTip);
   c.addEventListener('click', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (opt('pLab') === 'HEATMAP') { HEATHITS.forEach(function (h) { if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { SEL = h.l.key; OV = null; setOpt('pLab', 'SINGLE'); renderMarkers(); } }); return; }
+    if (opt('pLab') === 'DRIFT') { var hh = driftAt(e, c); if (hh) { SEL = hh.k; OV = null; setOpt('pLab', 'SINGLE'); renderMarkers(); } return; }
     LABHITS.forEach(function (h) { if (Math.hypot(h.x - x, h.y - y) < 12) { var f = fileById(h.l.src); if (f) openFiles(f.name, [f]); } }); });
 }
 
@@ -668,6 +718,81 @@ function renderAlerts() {
 /* ---- conditions */
 function icdGroup(code) { var ch = code.charAt(0); for (var i = 0; i < ICDG.length; i++) if (ICDG[i][0] === ch) return ICDG[i]; return ['?', 'OTHER', '#8aa4b0']; }
 function gh(box, name, col, n) { var h = el('div', 'gh'), i = el('i'); i.style.background = col; h.appendChild(i); var t = el('span', '', name); t.style.color = col; h.appendChild(t); if (n != null) h.appendChild(el('span', 'n', n)); box.appendChild(h); }
+function openDx(d) {
+  var key = (d.code || '').split('.')[0], X = (window.HV_DX || {})[key] || (window.HV_DX || {})[(d.code || '').slice(0, 3)] || null, icd = KB._icd || {}, ex = icd[key] || icd[(d.code || '').slice(0, 3)];
+  var b = drawer(d.code + ' // ' + d.text, 'CONDITION // SUMMARY FIRST', function () { openDx(d); });
+  fitModal(b, 'sm');
+  var wl = ((X && X.labs) || []).filter(function (k) { return latestPerKey()[k]; }).map(function (k) { return sev(latestPerKey()[k]).lvl; }), wv = wl.length ? Math.max.apply(null, wl) : -1;
+  kpis(b, [['CODE', d.code], ['RECORDED', fmtD(d.date)], ['RELATED VALUES', wv < 0 ? 'NONE' : SEVN[wv], wv < 0 ? null : SEVC[wv]]]);
+  b.appendChild(el('div', 'sec', 'IN SHORT'));
+  pt(b, X ? X.sum : d.text + (ex ? ' - ' + ex : ''), O);
+  var lat = latestPerKey(), ev = ((X && X.labs) || []).filter(function (k) { return lat[k]; });
+  if (ev.length) { b.appendChild(el('div', 'sec', 'RELATED VALUES (LATEST)')); ev.forEach(function (k) { var l = lat[k], s = sev(l), r = el('div', 'fm', mLabel(k) + ': ' + fv(l.value) + (l.value2 != null ? '/' + fv(l.value2) : '') + ' ' + (l.unit || '') + ' // ' + SEVN[s.lvl] + (s.dir ? ' (' + s.dir + ')' : '') + ' // ' + fmtD(l.date)); r.style.color = SEVC[s.lvl]; b.appendChild(r); }); }
+  b.appendChild(el('div', 'sec', 'GOOD TO KNOW'));
+  if (X) { (X.pts || []).forEach(function (t) { pt(b, t); }); b.appendChild(el('p', 'hint', 'GENERAL INFORMATION, NOT MEDICAL ADVICE. ASK YOUR DOCTOR.')); }
+  else pt(b, 'No stored background text for this code. Use the search links.');
+  var lw = el('div', 'btns'); ((X && X.links) || []).forEach(function (s) { var a = el('a', '', s[0] + ' ↗'); a.href = s[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; lw.appendChild(a); });
+  var sq = el('a', '', 'WEB SEARCH ↗'); sq.href = 'https://www.google.com/search?q=' + encodeURIComponent(((X && X.q) || d.text) + ' Patienteninformation'); sq.target = '_blank'; sq.rel = 'noopener noreferrer'; lw.appendChild(sq);
+  var gb = el('a', '', 'GESUND.BUND.DE ↗'); gb.href = 'https://gesund.bund.de/suche?q=' + encodeURIComponent(d.text); gb.target = '_blank'; gb.rel = 'noopener noreferrer'; lw.appendChild(gb); b.appendChild(lw);
+  var lvb = el('div', 'btns'), lvbtn = el('button', '', 'LOAD LIVE INFO (MEDLINEPLUS)'), lvo = el('div', 'live-out'); lvb.appendChild(lvbtn); b.appendChild(lvb); b.appendChild(lvo);
+  b.appendChild(el('p', 'hint', 'SENDS ONLY THE PUBLIC CODE ' + (d.code || '') + ' TO MEDLINEPLUS (US GOV). NO NAME, NO DATA.'));
+  lvbtn.onclick = function () { lvbtn.disabled = true; lvbtn.textContent = 'LOADING...'; api('/api/medline?code=' + encodeURIComponent(d.code || '')).then(function (r) { return r.json(); }).then(function (j) {
+    lvbtn.textContent = 'LIVE INFO'; clear(lvo); var it = j.items || [];
+    if (!it.length) { lvo.appendChild(el('p', 'hint', j.error ? 'NO CONNECTION: ' + j.error : 'NOTHING FOUND FOR THIS CODE.')); lvbtn.disabled = false; lvbtn.textContent = 'TRY AGAIN'; return; }
+    it.forEach(function (x) { var c = el('div', 'scard'); c.appendChild(el('h4', '', x.title)); c.appendChild(el('p', '', x.summary)); if (x.url && /^https:\/\//.test(x.url)) { var a = el('a', '', 'READ MORE ↗'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; c.appendChild(a); } lvo.appendChild(c); });
+    lvo.appendChild(el('p', 'hint', 'SOURCE: ' + (j.source || 'MEDLINEPLUS') + '. ENGLISH. GENERAL INFORMATION, NOT MEDICAL ADVICE.'));
+  }).catch(function () { lvbtn.disabled = false; lvbtn.textContent = 'TRY AGAIN'; lvo.appendChild(el('p', 'hint', 'FAILED. IS THE SERVER RESTARTED?')); }); };
+  b.appendChild(el('div', 'sec', 'YOUR SOURCE DOCUMENT'));
+  var f = fileById(d.src);
+  if (f) { para(b, 'DOCUMENT', f.name + ' (' + fmtD(f.date) + ')'); var bt = el('div', 'btns'), ob = el('button', '', 'SHOW SOURCE DOCUMENT'); ob.onclick = function () { openFiles(f.name, [f]); }; bt.appendChild(ob); b.appendChild(bt); }
+  else b.appendChild(el('p', '', 'Source document not found.'));
+  var same = D.diagnoses.filter(function (x) { return x !== d && (x.code || '').slice(0, 3) === (d.code || '').slice(0, 3); }); if (same.length) para(b, 'SAME GROUP IN RECORDS:', same.map(function (x) { return x.code + ' ' + fmtD(x.date); }).join(', '));
+}
+/* ---- conditions: systems board */
+var DXS = [['HEART & VESSELS', '#ff4d4d', '♥', /^I/], ['BLOOD & IRON', '#ff9a3d', '◆', /^(E83|D[5-8])/], ['METABOLISM & HORMONES', '#ffd166', '◈', /^E/], ['DIGESTION & LIVER', '#8fe6b8', '◍', /^K|^R1[0-9]/],
+  ['LUNGS, NOSE & ALLERGY', '#7fdcff', '≋', /^J|^H1|^T78/], ['BRAIN, SLEEP & MIND', '#b9a7ff', '✦', /^G|^F/], ['BACK, JOINTS & MUSCLES', '#6fb6ff', '⌇', /^M|^S|^T/], ['SKIN', '#e39ad6', '◐', /^L|^D2|^B0|^C4/],
+  ['KIDNEY, URINE & PROSTATE', '#c9d66b', '⬡', /^N/], ['HISTORY & OTHER', '#8aa4b0', '○', /./]];
+var DXFALL = {I10: ['bp', 'crea', 'egfr'], E78: ['chol', 'ldl', 'hdl', 'trig'], E66: ['glucose', 'hba1c', 'trig'], E11: ['glucose', 'hba1c'], E55: ['vitd'], E83: ['ferritin', 'tsat', 'iron'], K76: ['ggt', 'alt', 'ast'], N40: ['psa']};
+function dxSys(code) { for (var i = 0; i < DXS.length; i++) if (DXS[i][3].test(code || '')) return DXS[i]; return DXS[DXS.length - 1]; }
+function dxInfo(d) {
+  var code = d.code || '', key = code.split('.')[0], X = (window.HV_DX || {})[key] || (window.HV_DX || {})[code.slice(0, 3)] || null, lat = latestPerKey(), ks = ((X && X.labs) || DXFALL[key] || DXFALL[code.slice(0, 3)] || []).filter(function (k) { return lat[k]; });
+  var worst = -1, wk = null; ks.forEach(function (k) { var s = sev(lat[k]); if (s.lvl > worst) { worst = s.lvl; wk = k; } });
+  var kind = /^Z/.test(code) ? 'HISTORY' : /^R/.test(code) ? 'SYMPTOM' : 'DIAGNOSIS';
+  var lvl = worst >= 2 ? 3 : worst === 1 ? 2 : kind === 'DIAGNOSIS' ? 1 : 0;   /* 3 attention, 2 watch, 1 active, 0 note */
+  var chip = null; if (wk) { var l = lat[wk], s = sev(l); chip = mLabel(wk) + ' ' + fv(l.value) + (l.value2 != null ? '/' + fv(l.value2) : '') + (s.dir === 'high' ? ' ↑' : s.dir === 'low' ? ' ↓' : '') + ' ' + (l.unit || ''); }
+  var sum = X ? X.sum.split('. ')[0].replace(/\.$/, '') : ((KB._icd || {})[key] || '');
+  return {X: X, lvl: lvl, kind: kind, chip: chip, wl: worst, sum: sum, name: X ? X.n : d.text};
+}
+var DXLV = [['NOTE', '#8aa4b0'], ['ACTIVE', '#7fdcff'], ['WATCH', '#ffd166'], ['ATTENTION', '#ff4d4d']];
+function dxRow(d, inf, sys, showSys) {
+  var r = el('div', 'dxr'), lv = DXLV[inf.lvl]; r.style.setProperty('--dc', lv[1]);
+  var h = el('div', 'dxh'); h.appendChild(el('span', 'dxc', d.code)); h.appendChild(el('span', 'dxn', inf.name)); var st = el('span', 'dxs', inf.kind === 'DIAGNOSIS' ? lv[0] : inf.kind); st.style.color = lv[1]; h.appendChild(st); r.appendChild(h);
+  if (inf.name.toUpperCase() !== (d.text || '').toUpperCase()) r.appendChild(el('div', 'dxt', d.text));
+  if (inf.sum) r.appendChild(el('div', 'dxu', inf.sum));
+  var ft = el('div', 'dxf'); if (inf.chip) { var c = el('span', 'dxv', inf.chip); c.style.color = lv[1]; ft.appendChild(c); } if (showSys) { var sc = el('span', 'dxy', sys[2] + ' ' + sys[0]); sc.style.color = sys[1]; ft.appendChild(sc); } if (ft.childNodes.length) r.appendChild(ft);
+  r.onclick = function () { openDx(d); }; return r;
+}
+function dxCards(box, mode, hfe) {
+  var seen = {}, items = []; D.diagnoses.forEach(function (d) { var k = d.code + '|' + d.text; if (seen[k]) return; seen[k] = 1; items.push({d: d, inf: dxInfo(d), sys: dxSys(d.code)}); });
+  var nAtt = items.filter(function (i) { return i.inf.lvl === 3; }).length, nWat = items.filter(function (i) { return i.inf.lvl === 2; }).length, gen = hfe.length;
+  var ks = el('div', 'dxk'); [[items.length, 'CONDITIONS', null], [nAtt, 'ATTENTION', nAtt ? '#ff4d4d' : null], [nWat, 'WATCH', nWat ? '#ffd166' : null], [gen, 'GENETIC', gen ? '#b9a7ff' : null]].forEach(function (k) { var c = el('div', 'dxkc'), v = el('b', '', k[0]); if (k[2]) v.style.color = k[2]; c.appendChild(v); c.appendChild(el('span', '', k[1])); ks.appendChild(c); }); box.appendChild(ks);
+  function srt(a, b) { return b.inf.lvl - a.inf.lvl || (a.inf.kind === 'DIAGNOSIS' ? 0 : 1) - (b.inf.kind === 'DIAGNOSIS' ? 0 : 1); }
+  if (mode === 'PRIORITY') {
+    [[3, 'NEEDS ATTENTION'], [2, 'WORTH WATCHING'], [1, 'ACTIVE, NO ALARM'], [0, 'SYMPTOMS & HISTORY']].forEach(function (g) { var l = items.filter(function (i) { return i.inf.lvl === g[0]; }).sort(srt); if (!l.length) return; gh(box, g[1], DXLV[g[0]][1], l.length);
+      var w = el('div', 'dxg1'); l.forEach(function (i) { w.appendChild(dxRow(i.d, i.inf, i.sys, true)); }); box.appendChild(w); });
+  } else {
+    var by = {}; items.forEach(function (i) { (by[i.sys[0]] = by[i.sys[0]] || {s: i.sys, l: []}).l.push(i); });
+    var cards = Object.keys(by).map(function (k) { return by[k]; }); cards.forEach(function (c) { c.l.sort(srt); c.w = c.l[0].inf.lvl; });
+    cards.sort(function (a, b) { return b.w - a.w || b.l.length - a.l.length; });
+    var gd = el('div', 'dxg'); cards.forEach(function (c) { var cd = el('div', 'dxcard'); cd.style.setProperty('--sc', c.s[1]);
+      var h = el('div', 'dxch'), ic = el('span', 'dxi', c.s[2]); h.appendChild(ic); h.appendChild(el('span', 'dxcn', c.s[0])); var n = el('span', 'dxcc', String(c.l.length)); h.appendChild(n); var dot = el('i', 'dxd'); dot.style.background = DXLV[c.w][1]; dot.title = DXLV[c.w][0]; h.appendChild(dot); cd.appendChild(h);
+      c.l.forEach(function (i) { cd.appendChild(dxRow(i.d, i.inf, c.s, false)); }); gd.appendChild(cd); });
+    if (gen) { var cd = el('div', 'dxcard'); cd.style.setProperty('--sc', '#b9a7ff'); var h = el('div', 'dxch'); h.appendChild(el('span', 'dxi', '⌬')); h.appendChild(el('span', 'dxcn', 'GENETICS')); h.appendChild(el('span', 'dxcc', String(gen))); cd.appendChild(h);
+      var r = el('div', 'dxr'); r.style.setProperty('--dc', '#b9a7ff'); var hh = el('div', 'dxh'); hh.appendChild(el('span', 'dxc', 'HFE')); hh.appendChild(el('span', 'dxn', hfe.map(function (q) { return q.label.split(' ')[2]; }).join(' + '))); var st = el('span', 'dxs', hfe[0].result.toUpperCase()); st.style.color = '#b9a7ff'; hh.appendChild(st); r.appendChild(hh);
+      if ((KB.hfe || {}).high) r.appendChild(el('div', 'dxu', KB.hfe.high)); link(r, (KB.hfe || {}).url); cd.appendChild(r); gd.appendChild(cd); }
+    box.appendChild(gd);
+  }
+}
 function renderDiag() {
   var box = clear($('diag')), icd = KB._icd || {}, mode = opt('pDiag'), groups = {}, order = [];
   D.diagnoses.forEach(function (d) { var g = icdGroup(d.code); if (!groups[g[1]]) { groups[g[1]] = {c: g[2], items: []}; order.push(g[1]); } groups[g[1]].items.push(d); });
@@ -677,22 +802,10 @@ function renderDiag() {
     var tm = el('div', 'tmap');
     order.forEach(function (gn) { var gg = groups[gn], tb = el('div', 'tb'); tb.style.flex = gg.items.length + ' 1 ' + (90 + gg.items.length * 30) + 'px'; tb.style.borderColor = gg.c; tb.style.background = gg.c + '22';
       var t = el('span', '', gn); t.style.color = gg.c; tb.appendChild(t); tb.appendChild(el('b', '', gg.items.length));
-      tb.appendChild(el('span', 'hint', gg.items.map(function (d) { return d.code; }).join(' '))); tb.onclick = function () { setOpt('pDiag', 'GROUPS'); renderDiag(); }; tm.appendChild(tb); });
+      tb.appendChild(el('span', 'hint', gg.items.map(function (d) { return d.code; }).join(' '))); tb.onclick = function () { setOpt('pDiag', 'SYSTEMS'); renderDiag(); }; tm.appendChild(tb); });
     if (hfe.length) { var tb = el('div', 'tb'); tb.style.flex = '1 1 120px'; tb.style.borderColor = '#b9a7ff'; tb.style.background = '#b9a7ff22'; var t2 = el('span', '', 'GENETICS'); t2.style.color = '#b9a7ff'; tb.appendChild(t2); tb.appendChild(el('b', '', hfe.length)); tb.appendChild(el('span', 'hint', 'HFE')); tm.appendChild(tb); }
     box.appendChild(tm);
-  } else {
-    order.forEach(function (gn) {
-      var gg = groups[gn]; gh(box, gn, gg.c, gg.items.length);
-      gg.items.forEach(function (d) { var it = el('div', 'it'), a = el('div', 'a'), l = el('span', 'lbl'); l.appendChild(el('span', 'code', d.code)); l.appendChild(document.createTextNode(d.text)); a.appendChild(l); it.appendChild(a);
-        var ex = icd[d.code.split('.')[0]] || icd[d.code.slice(0, 3)]; it.appendChild(el('div', 'sub', (ex ? ex + ' // ' : '') + fmtD(d.date)));
-        it.onclick = function () { var f = fileById(d.src); if (f) openFiles(f.name, [f]); }; box.appendChild(it); });
-    });
-    if (hfe.length) {
-      gh(box, 'GENETICS', '#b9a7ff', hfe.length);
-      var it = el('div', 'it'), a = el('div', 'a'); a.appendChild(el('span', 'lbl', 'HFE: ' + hfe.map(function (q) { return q.label.split(' ')[2]; }).join(' + ')));
-      a.appendChild(el('span', 'val', hfe[0].result.toUpperCase())); it.appendChild(a); it.appendChild(el('div', 'sub', (KB.hfe || {}).high || '')); link(it, (KB.hfe || {}).url); box.appendChild(it);
-    }
-  }
+  } else { dxCards(box, mode, hfe); }
   var q = {}; D.quals.forEach(function (x) { if (/^hfe_/.test(x.key)) return; if (!q[x.key] || q[x.key].date < x.date) q[x.key] = x; });
   var qk = Object.keys(q);
   if (qk.length) {
@@ -704,67 +817,169 @@ function renderDiag() {
 }
 
 /* ---- archive */
-var ARCHHITS = [];
+var ARCHHITS = [], ARCHROWS = [];
 function ccol(k) { return (CAT[k] || ['', '#8aa4b0'])[1]; }
 function drawArchive() {
   var c = $('cArch'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, files = D.files.filter(function (x) { return !x.dup; });
-  g.clearRect(0, 0, W, H); ARCHHITS = [];
+  g.clearRect(0, 0, W, H); ARCHHITS = []; ARCHROWS = [];
   var cats = {}, yc = {}; files.forEach(function (x) { cats[x.cat] = (cats[x.cat] || 0) + 1; var y = (x.date || '????').slice(0, 4); (yc[y] = yc[y] || {})[x.cat] = (yc[y][x.cat] || 0) + 1; });
   var keys = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }), ys = Object.keys(yc).filter(function (y) { return /^\d{4}$/.test(y); }).sort(), tot = files.length;
-  if (opt('pArch') === 'HEATMAP') {
+  {
     var L = 104, T = 14, ch = (H - T - 4) / keys.length, cw = (W - L - 4) / ys.length, mx = 1;
     ys.forEach(function (y) { keys.forEach(function (k) { mx = Math.max(mx, yc[y][k] || 0); }); });
     ys.forEach(function (y, j) { if (ys.length < 16 || j % 2 === 0) tx(g, "'" + y.slice(2), L + cw * j + cw / 2, 10, 9, DIM, 'center'); });
-    keys.forEach(function (k, i) { tx(g, (CAT[k] || [k])[0], L - 5, T + i * ch + ch / 2 + 4, Math.min(10, ch - 1), ccol(k), 'right');
+    keys.forEach(function (k, i) { ARCHROWS.push({y: T + i * ch, h: ch, k: k}); tx(g, (CAT[k] || [k])[0], L - 5, T + i * ch + ch / 2 + 4, Math.min(10, ch - 1), ccol(k), 'right');
       ys.forEach(function (y, j) { var n = yc[y][k] || 0; g.fillStyle = n ? ccol(k) : 'rgba(25,211,255,.04)'; g.globalAlpha = n ? .2 + .8 * Math.sqrt(n / mx) : 1;
         g.fillRect(L + cw * j + 1, T + i * ch + 1, cw - 2, ch - 2); g.globalAlpha = 1; if (n && cw > 16 && ch > 10) tx(g, String(n), L + cw * j + cw / 2, T + i * ch + ch / 2 + 4, 9, '#fff', 'center');
-        if (n) ARCHHITS.push({x: L + cw * j, y: T + i * ch, w: cw, h: ch, t: [(CAT[k] || [k])[0] + ' ' + y, n + ' FILE(S)']}); }); });
-    return;
+        if (n) ARCHHITS.push({x: L + cw * j, y: T + i * ch, w: cw, h: ch, k: k, t: [(CAT[k] || [k])[0] + ' ' + y, n + ' FILE(S) // CLICK FOR SUMMARY']}); }); });
   }
-  var Rr = Math.min(H * .42, W * .15), cx = Rr + 8, cy = H / 2, a = -Math.PI / 2;
-  keys.forEach(function (k) { var s = cats[k] / tot * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, Rr, a + .012, a + s - .012); g.closePath(); g.fillStyle = ccol(k); g.fill(); a += s; });
-  g.fillStyle = '#04101a'; g.beginPath(); g.arc(cx, cy, Rr * .58, 0, 7); g.fill(); g.strokeStyle = 'rgba(25,211,255,.4)'; g.beginPath(); g.arc(cx, cy, Rr * .58, 0, 7); g.stroke();
-  tx(g, String(tot), cx, cy + 5, 17, '#e6f7ff', 'center'); tx(g, 'FILES', cx, cy + 18, 9, DIM, 'center');
-  var lx = cx + Rr + 12, lh = Math.min(15, (H - 6) / keys.length);
-  keys.forEach(function (k, i) { var y = 10 + i * lh; g.fillStyle = ccol(k); g.fillRect(lx, y - 7, 8, 8); tx(g, (CAT[k] || [k])[0] + ' ' + cats[k], lx + 12, y, Math.min(10, lh - 2), DIM); });
-  var bx = lx + 128, bw = (W - bx - 4) / Math.max(1, ys.length), ym = 1;
-  ys.forEach(function (y) { var s = 0; keys.forEach(function (k) { s += yc[y][k] || 0; }); ym = Math.max(ym, s); });
-  if (bw > 3) ys.forEach(function (y, i) { var base = H - 16; keys.forEach(function (k) { var n = yc[y][k] || 0; if (!n) return; var h = n / ym * (H - 30); g.fillStyle = ccol(k); g.fillRect(bx + i * bw, base - h, bw - 2, h); base -= h; });
-    ARCHHITS.push({x: bx + i * bw, y: 0, w: bw, h: H, t: [y].concat(keys.filter(function (k) { return yc[y][k]; }).map(function (k) { return (CAT[k] || [k])[0] + ': ' + yc[y][k]; }))});
-    if (ys.length < 14 || i % 3 === 0) tx(g, "'" + y.slice(2), bx + i * bw + bw / 2, H - 4, 9, DIM, 'center'); });
 }
 function archEvents() { var c = $('cArch');
   c.addEventListener('mousemove', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = ARCHHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; })[0];
     if (h) showTip(e.clientX, e.clientY, h.t); else hideTip(); });
+  function rowAt(e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var h = ARCHHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; })[0]; if (h) return h.k;
+    if (x < 104) { var q = ARCHROWS.filter(function (z) { return y >= z.y && y < z.y + z.h; })[0]; return q ? q.k : null; } return null; }
+  c.addEventListener('mousemove', function (e) { c.style.cursor = rowAt(e) ? 'pointer' : ''; });
+  c.addEventListener('click', function (e) { var k = rowAt(e); if (k) openCatSummary(k); });
   c.addEventListener('mouseleave', hideTip); }
 
 /* ---- document intel */
-var PIC = {doctor: ['⚕', '#7fdcff', 'DOCTORS'], hospital: ['✚', '#ff6b6b', 'HOSPITALS / CLINICS'], lab: ['⚗', '#ff9a3d', 'LABS'], practice: ['▣', '#8fe6b8', 'PRACTICES / MVZ'],
+var PIC = {doctor: ['⚕', '#7fdcff', 'DOCTORS'], hospital: ['✚', '#ff4d4d', 'HOSPITALS / CLINICS'], lab: ['⚗', '#ff9a3d', 'LABS'], practice: ['▣', '#8fe6b8', 'PRACTICES / MVZ'],
   therapy: ['✦', '#b9a7ff', 'THERAPY'], pharmacy: ['⬢', '#ffd166', 'PHARMACIES']};
+/* ---- future diagnostic: next useful check-ups from your data + German statutory rules (researched 2026-11-27; general info, not medical advice) */
+var FPR = [['DUE NOW', R], ['NEXT 3 MONTHS', O], ['THIS YEAR', Y], ['LATER / IF ELIGIBLE', '#7fdcff']];
+function fyAgo(d) { return (Date.now() - new Date(d).getTime()) / 3.156e10; }
+function fv(v) { return Math.round(v * 100) / 100; }
+function copyText(txt, btn) {
+  function done(ok) { if (btn) { var o = btn.getAttribute('data-l') || btn.textContent; btn.setAttribute('data-l', o); btn.textContent = ok ? 'COPIED ✓' : 'COPY FAILED'; setTimeout(function () { btn.textContent = o; }, 1600); } }
+  function fb() { try { var ta = el('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); var ok = document.execCommand('copy'); ta.remove(); done(ok); } catch (e) { done(false); } }
+  try { navigator.clipboard.writeText(txt).then(function () { done(true); }, fb); } catch (e) { fb(); }
+}
+function futureItems() {
+  var p = D.person || {}, a = age(p.dob), male = p.sex !== 'female', lat = latestPerKey(), items = [];
+  if (a == null) a = 50;
+  function ld(k) { var s = series(k); return s.length ? s[s.length - 1].date : null; }
+  function ago(d) { if (!d) return 'none on file'; var y = fyAgo(d); return fmtD(d) + ' (' + (y < 1 ? Math.max(1, Math.round(y * 12)) + ' mo' : y.toFixed(1) + ' y') + ' ago)'; }
+  function agoDe(d) { return d ? fmtD(d) : 'keiner in meinen Unterlagen'; }
+  function val(k) { var l = lat[k]; return l ? fv(l.value) + ' ' + (l.unit || '') + ' (' + fmtD(l.date) + ')' : null; }
+  function bad(k) { return !!lat[k] && sev(lat[k]).lvl > 0; }
+  function dx(re) { return D.diagnoses.filter(function (d) { return re.test(d.code || ''); })[0]; }
+  function add(o) { items.push(o); }
+  var lastLab = D.labs.map(function (l) { return l.date; }).filter(Boolean).sort().slice(-1)[0];
+  var hfe = D.quals.some(function (q) { return /hfe/i.test(q.key || ''); });
+  var hepQ = D.quals.some(function (q) { return /hepat|hbs|hcv/i.test((q.label || '') + (q.key || '')); });
+  var kolo = D.files.some(function (f) { return /koloskop|darmspiegel|colonoscop/i.test((f.name || '') + ' ' + (f.rel || '') + ' ' + (f.path || '')); });
+  var SRC = {bmgCheck: ['BMG: Check-up', 'https://www.bundesgesundheitsministerium.de/checkup.html'], gbaCheck: ['G-BA: Check-up', 'https://www.g-ba.de/themen/methodenbewertung/erwachsene/gesundheitsuntersuchungen/']};
+  var labOk = lastLab && fyAgo(lastLab) < 2.5;
+  if (a >= 35) add({pr: labOk ? 3 : 0, t: 'Health check-up (Check-up 35)', de: 'Gesundheits-Check-up (Check-up 35)',
+    why: 'Every 3 years from age 35: blood pressure, blood fats, glucose, urine test, advice. Last lab in your files: ' + ago(lastLab) + '. The G-BA started a review of this check-up in Oct 2026 (focus on heart and kidney).',
+    deWhy: 'Alle 3 Jahre ab 35 (Blutdruck, Blutfette, Glukose, Urin, Beratung). Letzte Laborwerte in meinen Unterlagen: ' + agoDe(lastLab) + '.',
+    when: labOk ? 'Next regular one about ' + (+lastLab.slice(0, 4) + 3) : 'Ask for it now', deWhen: labOk ? 'regulär etwa ' + (+lastLab.slice(0, 4) + 3) : 'zeitnah',
+    cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [SRC.bmgCheck, SRC.gbaCheck]});
+  if (a >= 35 && !hepQ) add({pr: 1, t: 'Hepatitis B + C blood test (once)', de: 'Hepatitis-B- und -C-Screening (einmalig)', why: 'Part of the check-up once from age 35. No hepatitis result found in your files.', deWhy: 'Einmalig ab 35 im Rahmen des Check-ups; in meinen Unterlagen ist kein Ergebnis vorhanden.',
+    when: 'With the next blood draw', deWhen: 'bei der nächsten Blutentnahme', cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [SRC.gbaCheck]});
+  if (a >= 50) add({pr: kolo || a > 75 ? 3 : 1, t: 'Bowel cancer screening: colonoscopy or stool test (FIT)', de: 'Darmkrebs-Früherkennung: Darmspiegelung oder Stuhltest (FIT)',
+    why: 'From age 50: colonoscopy (two, at least 10 years apart) or a stool test every 2 years. ' + (kolo ? 'A colonoscopy document was found in your files; check the date.' : 'No colonoscopy found in your files.'),
+    deWhy: 'Ab 50: Darmspiegelung (zwei im Abstand von mind. 10 Jahren) oder Stuhltest alle 2 Jahre. ' + (kolo ? 'Eine Koloskopie ist in meinen Unterlagen vorhanden (Datum prüfen).' : 'In meinen Unterlagen ist keine Koloskopie vorhanden.'),
+    when: kolo ? 'Per date of the last one' : 'Within the next months', deWhen: kolo ? 'je nach Datum der letzten Untersuchung' : 'in den nächsten Monaten', cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0,
+    src: [['BMG: bowel cancer screening', 'https://www.bundesgesundheitsministerium.de/themen/praevention/frueherkennung-vorsorge/fragen-zur-darmkrebs-vorsorge']]});
+  var rf = dx(/^K21/) || dx(/^R12/);
+  if (male && a >= 50 && rf) add({pr: 2, t: 'Discuss gastroscopy (long-standing reflux)', de: 'Magenspiegelung (Gastroskopie) besprechen - Reflux',
+    why: 'Reflux diagnosis on file (' + rf.code + '). Specialist articles name chronic reflux in men over 50 with extra risks (night reflux, higher BMI, smoking) as a case where an endoscopy can be considered to look for Barrett\'s oesophagus. Ask your gastroenterologist; can be combined with a colonoscopy.',
+    deWhy: 'Refluxkrankheit in meinen Unterlagen (' + rf.code + '), Mann über 50. Ich möchte besprechen, ob eine Gastroskopie (Barrett-Ausschluss) sinnvoll ist, ggf. zusammen mit der Koloskopie.',
+    when: 'Talk to your doctor this year', deWhen: 'dieses Jahr besprechen', cost: 'Statutory insurance if the doctor sees an indication; otherwise ask for the price', deCost: 'Kassenleistung bei ärztlicher Indikation, sonst Preis erfragen', lo: 0, hi: 0,
+    src: [['Ärzte Zeitung: who needs an endoscopy', 'https://www.aerztezeitung.de/Medizin/Wer-muss-zur-Endoskopie-275416.html'], ['DGVS guideline (2023)', 'https://www.dgvs.de/leitlinien/oberer-gi-trakt/gastrooesophageale-refluxkrankheit-und-eosinophile-oesophagitis/']]});
+  if (male && a >= 45) { var lp = ld('psa'), lpOld = !lp || fyAgo(lp) > 2;
+    add({pr: lpOld ? 1 : 2, t: 'PSA blood test (prostate cancer screening)', de: 'PSA-Test (Prostatakrebs-Früherkennung)',
+      why: 'Last PSA: ' + (val('psa') || 'none on file') + '. The German guideline now advises counselling and a PSA-based, risk-adapted approach. Statutory insurance pays the finger exam; the PSA test itself is usually self-pay unless there is a suspicion.',
+      deWhy: 'Letzter PSA-Wert: ' + (val('psa') || 'keiner vorhanden') + '. Ich möchte mich zur PSA-basierten Früherkennung beraten lassen.',
+      when: lpOld ? 'Due: last PSA is over 2 years old or missing' : 'In about 1-2 years, sooner if the value rises', deWhen: lpOld ? 'fällig (letzter PSA älter als 2 Jahre)' : 'in ca. 1-2 Jahren, früher bei Anstieg',
+      cost: 'About 25-35 € self-pay', deCost: 'IGeL, ca. 25-35 €', lo: 25, hi: 35, src: [['Finanztip: IGeL prices', 'https://finanztip.de/gkv/igel/'], ['GKV-Spitzenverband: IGeL', 'https://www.gkv-spitzenverband.de/service/igel_leistungen/igel_leistungen.jsp']]}); }
+  if (a >= 35) add({pr: 2, t: 'Skin cancer screening', de: 'Hautkrebs-Screening', why: 'Whole-body skin check every 2 years from age 35.', deWhy: 'Ganzkörper-Hautuntersuchung alle 2 Jahre ab 35.', when: 'Every 2 years', deWhen: 'alle 2 Jahre', cost: '0 € (statutory insurance); extra computer scan is self-pay, about 35-100 €', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['Finanztip: IGeL prices', 'https://finanztip.de/gkv/igel/'], ['G-BA: skin screening review', 'https://www.g-ba.de/presse/pressemitteilungen-meldungen/1357/']]});
+  var bp = lat.bp, hbp = dx(/^I10/);
+  if (hbp || (bp && (bp.value >= 130 || bp.value2 >= 85))) add({pr: bp && fyAgo(bp.date) > 1 ? 1 : 2, t: '24-hour blood pressure + kidney check', de: '24-Stunden-Blutdruckmessung und Nierenwerte',
+    why: (hbp ? 'Hypertension diagnosis on file (' + hbp.code + '). ' : '') + (bp ? 'Last blood pressure ' + bp.value + '/' + bp.value2 + ' (' + fmtD(bp.date) + '). ' : '') + 'A 24-hour recording shows the real day and night pattern; urine albumin and eGFR show early kidney strain.',
+    deWhy: (hbp ? 'Diagnose Hypertonie (' + hbp.code + '). ' : '') + (bp ? 'Letzter Blutdruck ' + bp.value + '/' + bp.value2 + ' (' + fmtD(bp.date) + '). ' : '') + 'Ich bitte um eine 24-h-Blutdruckmessung sowie Urin-Albumin/Kreatinin und eGFR.',
+    when: 'Within the next 3 months', deWhen: 'in den nächsten 3 Monaten', cost: 'Statutory insurance when blood pressure is a medical issue', deCost: 'Kassenleistung bei ärztlicher Indikation', lo: 0, hi: 0, src: [['Hochdruckliga via idw', 'https://idw-online.de/de/news831280']]});
+  var osa = dx(/^G47\.3/);
+  if (osa) add({pr: 2, t: 'Sleep apnoea follow-up (CPAP data / sleep lab)', de: 'Schlafapnoe: Therapiekontrolle (CPAP-Daten / Schlaflabor)', why: 'Diagnosis ' + osa.code + ' on file. Many people with high blood pressure also have sleep apnoea, and CPAP can lower pressure a little. Check that therapy works.',
+    deWhy: 'Diagnose ' + osa.code + '. Ich möchte die Therapiekontrolle besprechen (CPAP-Auslesung bzw. Kontrolle im Schlaflabor).', when: 'Once a year, or sooner if tired or snoring again', deWhen: 'einmal jährlich', cost: 'Statutory insurance (follow-up of a known diagnosis)', deCost: 'Kassenleistung', lo: 0, hi: 0, src: [['Hochdruckliga via idw', 'https://idw-online.de/de/news831280'], ['Ärzte Zeitung: sleep apnoea and BP', 'https://www.aerztezeitung.de/Panorama/Schlafapnoe-moegliche-Hypertonie-Ursache-344644.html']]});
+  if (dx(/^E78/) || bad('trig') || bad('chol') || bad('ldl')) add({pr: 2, t: 'Lipoprotein(a) once + ApoB + HbA1c', de: 'Lipoprotein(a) (einmalig), ApoB und HbA1c', why: 'Blood fats off' + (val('trig') ? ' (triglycerides ' + val('trig') + ')' : '') + '. The 2025 European guideline update recommends measuring Lp(a) once in a lifetime; ApoB counts all harmful particles. High triglycerides often go with metabolic syndrome, so check HbA1c.',
+    deWhy: 'Auffällige Blutfette' + (val('trig') ? ' (Triglyzeride ' + val('trig') + ')' : '') + '. Ich bitte um Lipoprotein(a) einmalig (ESC/EAS 2025), ApoB und HbA1c.', when: 'With the next blood draw', deWhen: 'bei der nächsten Blutentnahme',
+    cost: 'Lp(a) usually self-pay, about 15-40 € (estimate, ask the lab)', deCost: 'Lp(a) meist Selbstzahler, ca. 15-40 € (Schätzung, Labor fragen)', lo: 15, hi: 40, src: [['Springer: ESC/EAS 2025 update', 'https://link.springer.com/article/10.1007/s12181-026-00795-7'], ['Lipid-Liga: focused update', 'https://www.lipid-liga.de/wp-content/uploads/2026/07/CV_1_26_Focused-Update_Leitlinie.pdf']]});
+  if (bad('ggt') || bad('alt') || bad('ast') || hfe || bad('ferritin') || dx(/^E78/)) add({pr: 2, t: 'Abdominal ultrasound (liver)', de: 'Oberbauch-Sonographie (Leber)', why: 'Liver or iron values off' + (val('ggt') ? ' (GGT ' + val('ggt') + ')' : '') + (val('ferritin') ? ', ferritin ' + val('ferritin') : '') + '. Ultrasound looks for fatty liver; it is also the usual follow-up when iron storage is high.',
+    deWhy: 'Auffällige Leber-/Eisenwerte' + (val('ggt') ? ' (GGT ' + val('ggt') + ')' : '') + (val('ferritin') ? ', Ferritin ' + val('ferritin') : '') + '. Ich bitte um eine Oberbauch-Sonographie (Leber).', when: 'This year', deWhen: 'dieses Jahr',
+    cost: 'Statutory insurance when values are abnormal; pure screening self-pay about 25-60 € (estimate)', deCost: 'Kassenleistung bei auffälligen Laborwerten, sonst ca. 25-60 € (Schätzung)', lo: 0, hi: 60, src: [['Gesundheits-Lexikon: work-up', 'https://www.gesundheits-lexikon.com/Uebergewicht-Stoffwechsel-Diabetes-mellitus/Hypertriglyzeridaemie/Medizingeraetediagnostik'], ['DocCheck Flexikon: haemochromatosis', 'https://flexikon.doccheck.com/de/Prim%C3%A4re_Siderose']]});
+  if (hfe || bad('ferritin')) { var lf = ld('ferritin'), old = !lf || fyAgo(lf) > 1; add({pr: old ? 1 : 2, t: 'Iron check: ferritin + transferrin saturation', de: 'Eisenstatus: Ferritin und Transferrinsättigung',
+    why: (hfe ? 'HFE gene result on file. ' : '') + 'Latest ferritin ' + (val('ferritin') || 'n/a') + ', saturation ' + (val('tsat') || 'n/a') + '. One copy of H63D or C282Y alone usually does not cause disease, but both values high can mean iron overload; then the doctor may check liver iron by MRI.',
+    deWhy: (hfe ? 'HFE-Genbefund in meinen Unterlagen. ' : '') + 'Ferritin ' + (val('ferritin') || 'k. A.') + ', Transferrinsättigung ' + (val('tsat') || 'k. A.') + '. Ich bitte um Kontrolle (ggf. Leber-MRT zur Eisenquantifizierung bei erhöhten Werten).', when: old ? 'Due: last ferritin older than 1 year or missing' : 'Every 6-12 months', deWhen: 'alle 6-12 Monate',
+    cost: 'Statutory insurance when indicated', deCost: 'Kassenleistung bei Indikation', lo: 0, hi: 0, src: [['AMBOSS: haemochromatosis', 'https://www.amboss.com/de/wissen/hamochromatose'], ['MSD Manual: haemochromatosis', 'https://www.msdmanuals.com/de-de/profi/h%C3%A4matologie-und-onkologie/eisen%C3%BCberladung/heredit%C3%A4re-h%C3%A4mochromatose']]}); }
+  if (bad('vitd') || bad('folate')) { var lw = [bad('vitd') ? 'vitamin D ' + val('vitd') : '', bad('folate') ? 'folate ' + val('folate') : ''].filter(Boolean).join(', ');
+    add({pr: 1, t: 'Re-check vitamin D / folate', de: 'Kontrolle Vitamin D / Folsäure', why: 'Off values on file: ' + lw + '.', deWhy: 'Auffällige Werte: ' + lw + '. Ich bitte um Kontrolle nach Substitution.', when: 'About 8-12 weeks after starting a supplement (usual practice)', deWhen: '8-12 Wochen nach Beginn einer Substitution',
+      cost: 'Vitamin D self-pay about 27-33 € if no deficiency is known', deCost: 'Vitamin D ggf. IGeL ca. 27-33 €', lo: 0, hi: 33, src: [['Finanztip: IGeL prices', 'https://finanztip.de/gkv/igel/']]}); }
+  if (a >= 40) add({pr: 3, t: 'Eye pressure check (glaucoma)', de: 'Augeninnendruck-Messung (Glaukom-Früherkennung)', why: 'Often advised from age 40; statutory insurance pays only with risk factors or symptoms.', deWhy: 'Glaukom-Früherkennung ab 40.', when: 'Every 2-3 years', deWhen: 'alle 2-3 Jahre', cost: 'About 20-40 € self-pay', deCost: 'IGeL, ca. 20-40 €', lo: 20, hi: 40, src: [['Finanztip: IGeL prices', 'https://finanztip.de/gkv/igel/'], ['HUK: eye IGeL', 'https://www.huk.de/gesundheit-vorsorge-vermoegen/ratgeber/igel-leistungen.html']]});
+  add({pr: 3, t: 'Dentist check-up + gum screening', de: 'Zahnvorsorge und Parodontitis-Screening (PSI)', why: 'Check twice a year; gum screening (PSI) every 2 years. Gum disease is linked with heart and blood sugar problems.', deWhy: 'Halbjährliche Kontrolle, PSI alle 2 Jahre.', when: 'Twice a year', deWhen: 'zweimal jährlich', cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['Verbraucherzentrale: IGeL', 'https://www.verbraucherzentrale.de/gesundheit-pflege/igel-hilfreiche-links-11702']]});
+  if (a >= 50 && a <= 75) add({pr: 3, t: 'Lung cancer screening: low-dose CT (not MRI), only if you qualify', de: 'Lungenkrebs-Screening mit Niedrigdosis-CT (nur bei Raucheranamnese)', why: 'Statutory insurance pays a yearly low-dose CT for people aged 50-75 with a heavy smoking history (about 25 years of smoking, 15+ pack-years, still smoking or quit under 10 years ago). It is a CT scan, not an MRI. Not relevant if you never smoked. Check the current G-BA rules for the start date and exact criteria.',
+    deWhy: 'Ich möchte klären, ob ich die Kriterien für das Lungenkrebs-Screening mit Niedrigdosis-CT (G-BA) erfülle: 50-75 Jahre, langjähriges Rauchen, mind. 15 Packungsjahre, aktiv oder Rauchstopp vor weniger als 10 Jahren.', when: 'Check eligibility; then every 12 months', deWhen: 'Berechtigung prüfen, dann alle 12 Monate', cost: '0 € if you qualify (statutory insurance)', deCost: 'Kassenleistung bei Erfüllung der Kriterien, 0 €', lo: 0, hi: 0,
+    src: [['G-BA: lung cancer screening', 'https://www.g-ba.de/themen/methodenbewertung/erwachsene/krebsfrueherkennung/lungenkrebs-screening/'], ['KBV: lung cancer screening', 'https://www.kbv.de/praxis/patientenversorgung/praevention/lungenkrebs-screening']]});
+  if (a >= 45) add({pr: 3, t: 'Vaccination check (STIKO)', de: 'Impfstatus prüfen (STIKO)', why: 'Tetanus/diphtheria/whooping cough booster every 10 years. From age 60: flu every autumn, pneumococcal once, shingles, COVID booster.', deWhy: 'Impfstatus prüfen: Td(ap)-Auffrischung alle 10 Jahre; ab 60 Influenza jährlich, Pneumokokken, Herpes zoster, COVID-19.',
+    when: a < 60 ? 'Booster now if due; the 60+ vaccines in ' + (60 - a) + ' year(s)' : 'Now', deWhen: a < 60 ? 'Td(ap) bei Fälligkeit; Ü60-Impfungen in ' + (60 - a) + ' Jahr(en)' : 'jetzt', cost: '0 € (statutory insurance, STIKO recommendation)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['BMG: vaccinations', 'https://www.bundesgesundheitsministerium.de/schutzimpfungen.html']]});
+  if (male && a < 65) add({pr: 3, t: 'Aorta ultrasound at 65 (once)', de: 'Ultraschall der Bauchaorta ab 65 (einmalig)', why: 'Men from 65 get a one-time ultrasound for an aortic bulge (aneurysm). Coming in ' + (65 - a) + ' year(s).', deWhy: 'Einmaliges Aorten-Screening für Männer ab 65.', when: 'At age 65', deWhen: 'mit 65 Jahren', cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['G-BA: aortic aneurysm screening', 'https://www.g-ba.de/themen/methodenbewertung/erwachsene/aneurysmen-bauchaorta/']]});
+  items.sort(function (x, y) { return x.pr - y.pr; });
+  return items;
+}
+function futureCopy(list) {
+  var out = ['Besprechungspunkte für meinen Arzttermin', '(automatisch aus meinen Unterlagen zusammengestellt - allgemeine Informationen, keine Diagnose, bitte ärztlich prüfen)', ''];
+  list.forEach(function (x, i) { out.push((i + 1) + '. ' + x.de); out.push('   Anlass: ' + x.deWhy); out.push('   Zeitpunkt: ' + x.deWhen); out.push('   Kosten: ' + x.deCost); out.push(''); });
+  return out.join('\n');
+}
+var FSP = [[/PSA/i, /urolog/i, 'UROLOGIST'], [/bowel|gastroscopy|liver/i, /gastro|endoskop|magen|darm|leber|hepatolog/i, 'GASTROENTEROLOGIST'], [/skin/i, /dermat|haut/i, 'DERMATOLOGIST'], [/eye/i, /augen|ophthalm/i, 'EYE DOCTOR'],
+  [/dentist/i, /zahn/i, 'DENTIST'], [/sleep|lung/i, /schlaf|pneumo|lungen|pulmo/i, 'SLEEP / LUNG DOCTOR'], [/aorta/i, /gef(ä|ae)ß|angio|radiolog/i, 'VASCULAR / RADIOLOGY']];
+var FGP = /hausarzt|allgemeinmed|innere|internist|hausärzt/i, FICON = [[/blood pressure|check-up|iron|lipo|vitamin/i, '♥'], [/bowel|gastro|liver/i, '◍'], [/PSA/i, '◈'], [/skin/i, '◐'], [/eye/i, '◉'], [/dent/i, '✧'], [/sleep|lung/i, '≋'], [/vaccin/i, '✚'], [/aorta/i, '⌇'], [/hepat/i, '◆']];
+function fdocFor(x, tx) {
+  var pv = (D.providers || []).filter(function (p) { return /doctor|practice|hospital/.test(p.type); }), spec = FSP.filter(function (s) { return s[0].test(x.t); })[0], tries = spec ? [[spec[1], spec[2]], [FGP, 'FAMILY DOCTOR']] : [[FGP, 'FAMILY DOCTOR']];
+  function score(p, re) { var n = re.test(p.name || '') ? 5 : 0; (p.files || []).slice(0, 20).forEach(function (id) { if (re.test((tx[id] || '').slice(0, 2500))) n++; }); return n; }
+  for (var i = 0; i < tries.length; i++) { var best = null, bs = 0; pv.forEach(function (p) { var s = score(p, tries[i][0]); if (s > bs) { bs = s; best = p; } }); if (best) return {p: best, kind: tries[i][1], c: contactOf(best, tx)}; }
+  var top = pv.sort(function (a, b) { return b.n - a.n; })[0]; return top ? {p: top, kind: 'MOST-VISITED DOCTOR (GUESS)', c: contactOf(top, tx)} : null;
+}
+function futureMail(items, doc) {
+  var me = (D.person && D.person.name) || '', n = items.length;
+  var subj = 'Anfrage: ' + (n > 1 ? n + ' Vorsorge-/Kontrollpunkte (' + items.slice(0, 2).map(function (x) { return x.de.split(' (')[0]; }).join(', ') + (n > 2 ? ' u. a.' : '') + ')' : items[0].de);
+  var body = 'Sehr geehrte Damen und Herren,\n\nich möchte ' + (n > 1 ? 'folgende Punkte' : 'folgenden Punkt') + ' mit Ihnen besprechen bzw. einen Termin dazu vereinbaren:\n\n' + futureCopy(items) + '\nMit freundlichen Grüßen\n' + me;
+  return {subject: subj, body: body, href: 'mailto:' + (doc && doc.c.email ? doc.c.email : '') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body)};
+}
+function renderFuture() {
+  var box = clear($('fut')), mode = opt('pFut'), all = futureItems(), list = mode === 'ALL' ? all : all.filter(function (x) { return x.pr <= 2; });
+  var lo = 0, hi = 0; list.forEach(function (x) { lo += x.lo || 0; hi += x.hi || 0; });
+  var top = el('div', 'ftop'), tl = el('div'); tl.appendChild(el('b', '', list.length + ' SUGGESTIONS')); tl.appendChild(el('span', 'hint', ' // SELF-PAY IF NOT COVERED: ABOUT ' + lo + '-' + hi + ' € (ESTIMATE)'));
+  top.appendChild(tl); var cb = el('button', 'fbtn', 'COPY ALL FOR DOCTOR (DE)'); cb.onclick = function () { copyText(futureCopy(list), cb); }; top.appendChild(cb); box.appendChild(top);
+  var grid = el('div', 'tiles'); box.appendChild(grid);
+  texts().catch(function () { return {}; }).then(function (tx) {
+    var groups = {}, order = [];
+    list.forEach(function (x) { var doc = fdocFor(x, tx), key = (doc ? doc.p.name : '-') + '|' + x.pr; if (!groups[key]) { groups[key] = {doc: doc, pr: x.pr, items: []}; order.push(key); } groups[key].items.push(x); });
+    order.map(function (k) { return groups[k]; }).sort(function (a, b) { return a.pr - b.pr || b.items.length - a.items.length; }).forEach(function (g) {
+      var pc = FPR[g.pr], doc = g.doc, its = g.items, n = its.length, t = el('div', 'tile s' + (n > 3 ? 3 : n > 1 ? 2 : 1)); t.style.setProperty('--fc', pc[1]);
+      var ic = FICON.filter(function (z) { return z[0].test(its[0].t); })[0], hd = el('div', 'th'); hd.appendChild(el('span', 'ico', n > 1 ? String(n) : (ic ? ic[1] : '✚'))); var tt = el('div', 'tt'); tt.appendChild(el('span', 'chip', pc[0]));
+      tt.appendChild(el('div', 'ti', n > 1 ? n + ' CHECKS FOR ' + (doc ? doc.kind : 'YOUR DOCTOR') : its[0].t)); hd.appendChild(tt); t.appendChild(hd);
+      var ul = el('div', 'items'); its.forEach(function (x, ix) { var r = el('div', 'it2'); if (n > 1) { var ih = el('div', 'ih'); ih.appendChild(el('span', 'num', String(ix + 1))); ih.appendChild(el('b', '', x.t)); r.appendChild(ih); }
+        var m = el('div', 'chips'); m.appendChild(el('span', 'c1', '⏱ ' + x.when)); m.appendChild(el('span', 'c2', '€ ' + x.cost)); r.appendChild(m);
+        var why = el('p', 'why clamp', x.why); why.title = 'Click to expand'; why.onclick = function () { why.classList.toggle('clamp'); }; r.appendChild(why);
+        var sr = el('div', 'srcs'); x.src.forEach(function (s) { var a = el('a', '', s[0] + ' ↗'); a.href = s[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; sr.appendChild(a); }); r.appendChild(sr); ul.appendChild(r); }); t.appendChild(ul);
+      var dc = el('div', 'dc');
+      if (doc) { dc.appendChild(el('i', '', 'SEND TO // ' + doc.kind)); dc.appendChild(el('b', '', doc.p.name)); var ci = []; if (doc.c.addr) ci.push(doc.c.addr); if (doc.c.phone) ci.push('☎ ' + doc.c.phone); if (doc.c.email) ci.push('✉ ' + doc.c.email);
+        dc.appendChild(el('span', 'ci', ci.length ? ci.join('  //  ') : 'no contact found in documents - open profile')); var pf = el('a', 'plink', 'PROFILE ›'); pf.href = '#'; pf.onclick = function (e) { e.preventDefault(); openDoctor(doc.p.name); }; dc.appendChild(pf); }
+      else dc.appendChild(el('i', '', 'NO DOCTOR FOUND IN YOUR FILES'));
+      var ft = el('div', 'ft'); ft.appendChild(dc);
+      var bt = el('div', 'tb2'), mail = futureMail(its, doc), ma = el('a', 'fbtn go', doc && doc.c.email ? '✉ ONE MAIL WITH ALL ' + n : '✉ MAIL DRAFT'); ma.href = mail.href; ma.onclick = function () { copyText(mail.body); }; ma.title = 'Opens your mail program and also copies the text'; bt.appendChild(ma);
+      var cp = el('button', 'fbtn', 'COPY TEXT (DE)'); cp.onclick = function () { copyText(futureCopy(its), cp); }; bt.appendChild(cp);
+      if (doc && doc.c.phone) { var ph = el('a', 'fbtn', '☎ CALL'); ph.href = 'tel:' + doc.c.phone.replace(/[^\d+]/g, ''); bt.appendChild(ph); }
+      ft.appendChild(bt); t.appendChild(ft); grid.appendChild(t);
+    });
+    box.appendChild(el('div', 'hint', 'GENERAL INFORMATION ONLY // NOT A DIAGNOSIS // RULES: GERMAN STATUTORY INSURANCE (G-BA, STIKO) // CHECKED 27.11.2026 // PRICES ARE ESTIMATES // DOCTOR + CONTACT GUESSED FROM YOUR DOCUMENTS, PLEASE CHECK'));
+  });
+}
 function renderIntel() {
-  var s = clear($('fSum')), files = D.files.filter(function (x) { return !x.dup; }), pages = files.reduce(function (a, x) { return a + (x.pages || 0); }, 0);
-  var kv = el('div', 'kv');
-  [['DOCUMENTS', files.length], ['PAGES/IMAGES', pages], ['READ BY OCR', D.stats.ocr], ['WITH LAB DATA', files.filter(function (x) { return x.labs; }).length], ['PROVIDERS', (D.providers || []).length]].forEach(function (p) { var d = el('div'); d.appendChild(el('b', '', p[1])); d.appendChild(document.createTextNode(p[0])); kv.appendChild(d); });
-  s.appendChild(kv);
-  s.appendChild(el('div', 'sec', 'KEY FINDINGS (SUMMARY)'));
-  var seen = {}, top = [];
-  (D.findings || []).forEach(function (x) { var t = x.text.replace(/^[^A-Za-zÄÖÜäöü]+/, '').replace(/\s+/g, ' '); var k = t.toLowerCase().slice(0, 28);
-    if (seen[k] || t.length < 14 || /krankenkasse|kostentr|fragebogen|^diagnose mit|leitsympt/i.test(t)) return; seen[k] = 1;
-    var w = /mutation|tr[äa]ger|hypertoni|apnoe|apnea|mangel|erh[öo]ht|erniedrigt|bandscheib|prolaps|hernia|stenos|reflux/i.test(t) ? 2 : 1; top.push({t: t, w: w, x: x}); });
-  top.sort(function (a, b) { return b.w - a.w || ((a.x.date || '') < (b.x.date || '') ? 1 : -1); });
-  top.slice(0, 8).forEach(function (o) { var it = el('div', 'it'); it.appendChild(el('div', 'lbl', o.t.length > 110 ? o.t.slice(0, 107) + '...' : o.t)); var f = fileById(o.x.src);
-    it.appendChild(el('div', 'sub', fmtD(o.x.date) + (f ? ' // ' + f.name : ''))); it.onclick = function () { if (f) openFiles(f.name, [f]); }; s.appendChild(it); });
-  var tt = clear($('fTypes'));
-  tt.appendChild(el('div', 'sec', 'DOCUMENTS BY TYPE'));
-  var cats = {}; files.forEach(function (x) { cats[x.cat] = (cats[x.cat] || 0) + 1; }); var mx = Math.max.apply(0, Object.keys(cats).map(function (k) { return cats[k]; }));
-  Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }).forEach(function (k) { var r = el('div', 'tbar'); r.appendChild(el('span', '', (CAT[k] || [k])[0])); var i = el('i'); i.style.width = Math.max(3, cats[k] / mx * 150) + 'px'; i.style.background = ccol(k); r.appendChild(i); r.appendChild(document.createTextNode(cats[k])); tt.appendChild(r); });
-  tt.appendChild(el('div', 'sec', 'FILE FORMATS READ'));
-  var fm = {}; files.forEach(function (x) { var k = (x.rel.indexOf('!') > 0 ? 'zip>' : '') + x.ext.toUpperCase(); fm[k] = (fm[k] || 0) + 1; });
-  var mf = Math.max.apply(0, Object.keys(fm).map(function (k) { return fm[k]; }));
-  Object.keys(fm).sort(function (a, b) { return fm[b] - fm[a]; }).forEach(function (k) { var r = el('div', 'tbar'); r.appendChild(el('span', '', k)); var i = el('i'); i.style.width = Math.max(3, fm[k] / mf * 150) + 'px'; i.style.background = C; r.appendChild(i);
-    r.appendChild(document.createTextNode(fm[k] + (k === 'DICOM' ? ' STUDY' : ''))); tt.appendChild(r); });
-  tt.appendChild(el('div', 'hint', 'OCR = PHOTOS + SCANNED PDFs // ZIP> = FILES INSIDE ZIP ARCHIVES // MRI SLICES RENDERED AS PREVIEWS'));
-
   var pv = clear($('fProv')), byT = {};
   pv.appendChild(el('div', 'sec', 'DOCTORS, LABS & CLINICS IN YOUR FILES (' + (D.providers || []).length + ') // CLICK = DOCUMENTS'));
   (D.providers || []).forEach(function (p) { (byT[p.type] = byT[p.type] || []).push(p); });
@@ -774,12 +989,80 @@ function renderIntel() {
       r.appendChild(el('span', '', p.name)); var y1 = (p.first || '').slice(0, 4), y2 = (p.last || '').slice(0, 4);
       r.appendChild(el('span', 'yr', p.n + ' DOC // ' + y1 + (y2 && y2 !== y1 ? '-' + y2 : '')));
       var spend = (D.costs || []).filter(function (c) { return c.who === p.name; }).reduce(function (a, c) { return a + c.amount; }, 0); if (spend) r.lastChild.textContent += ' // ' + Math.round(spend) + '\u20ac';
-      r.onclick = function () { openFiles(p.name, p.files.map(fileById).filter(Boolean), PIC[t][2]); }; pv.appendChild(r); });
+      r.onclick = function () { openDoctor(p.name); }; pv.appendChild(r); });
   });
   drawCosts();
 }
+/* ---- cost treemap + doctor profile */
+var TREEHITS = [];
+function squarify(items, x, y, w, h) {
+  var out = [], tot = items.reduce(function (s, i) { return s + i.v; }, 0), rest = items.slice(), sc = w * h / Math.max(1e-9, tot);
+  while (rest.length) {
+    var short = Math.min(w, h), row = [], area = 0, best = 1e18;
+    while (rest.length) { var nx = rest[0], a2 = area + nx.v * sc, mn = Infinity, mxv = 0;
+      row.concat([nx]).forEach(function (r) { var ar = r.v * sc; mn = Math.min(mn, ar); mxv = Math.max(mxv, ar); });
+      var worst = Math.max(short * short * mxv / (a2 * a2), a2 * a2 / (short * short * mn)); if (row.length && worst > best) break; best = worst; row.push(rest.shift()); area = a2; }
+    var th = area / short, off = 0;
+    row.forEach(function (r) { var len = r.v * sc / th; if (w >= h) out.push({it: r, x: x, y: y + off, w: th, h: len}); else out.push({it: r, x: x + off, y: y, w: len, h: th}); off += len; });
+    if (w >= h) { x += th; w -= th; } else { y += th; h -= th; }
+  }
+  return out;
+}
+function drawTreemap(g, W, H, cs) {
+  var by = {}; cs.forEach(function (x) { var o = by[x.who] = by[x.who] || {who: x.who, v: 0, k: {}}; o.v += x.amount; o.k[x.kind] = (o.k[x.kind] || 0) + x.amount; });
+  var items = Object.keys(by).map(function (k) { return by[k]; }).filter(function (o) { return o.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+  TREEHITS = []; if (!items.length) return;
+  var T = 20, cells = squarify(items, 0, T, W, H - T - 2);
+  cells.forEach(function (c) { var o = c.it, dk = Object.keys(o.k).sort(function (a, b) { return o.k[b] - o.k[a]; })[0], col = KC[dk] || '#8aa4b0';
+    g.fillStyle = col; g.globalAlpha = .22; g.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2); g.globalAlpha = .9; g.strokeStyle = col; g.strokeRect(c.x + 1.5, c.y + 1.5, c.w - 3, c.h - 3); g.globalAlpha = 1;
+    if (c.w > 46 && c.h > 22) { var nm = o.who, mxc = Math.floor((c.w - 8) / 5.6); if (nm.length > mxc) nm = nm.slice(0, Math.max(3, mxc - 1)) + '…'; tx(g, nm, c.x + 5, c.y + 13, 9.5, '#fff'); if (c.h > 34) tx(g, Math.round(o.v) + '€ // ' + dk, c.x + 5, c.y + 25, 9, col); }
+    TREEHITS.push({x: c.x, y: c.y, w: c.w, h: c.h, who: o.who, t: [o.who, eur(o.v), 'CLICK FOR PROFILE']}); });
+}
+function contactOf(p, tx) {
+  var res = {}, nm = (p.name || '').toLowerCase(), last = nm.split(/\s+/).filter(function (w) { return w.length > 3; }).slice(-1)[0] || nm;
+  (p.files || []).slice(0, 14).forEach(function (id) { var t = (tx[id] || '').slice(0, 6000), lo = t.toLowerCase(), i = lo.indexOf(nm); if (i < 0) i = lo.indexOf(last); if (i < 0) return;
+    var w = t.slice(Math.max(0, i - 250), i + 600), m;
+    if (!res.phone && (m = w.match(/(?:Tel\.?|Telefon|Fon|Phone)[.:\s]*([+(]?\d[\d\s\/\-()]{6,18}\d)/i))) res.phone = m[1].trim();
+    if (!res.fax && (m = w.match(/Fax[.:\s]*([+(]?\d[\d\s\/\-()]{6,18}\d)/i))) res.fax = m[1].trim();
+    if (!res.email && (m = w.match(/[\w.+\-]+@[\w\-]+\.[\w.\-]+/))) res.email = m[0];
+    if (!res.web && (m = w.match(/(?:https?:\/\/)?www\.[\w\-]+\.[a-z]{2,}[\w\/.\-]*/i))) res.web = m[0];
+    if (!res.addr && (m = w.match(/([A-ZÄÖÜ][\wäöüß.\- ]{2,40}\s\d+\s?[a-z]?)\s*[,\n]\s*(\d{5})\s+([A-ZÄÖÜ][\wäöüß\- ]{2,30})/))) res.addr = m[1].trim() + ', ' + m[2] + ' ' + m[3].trim(); });
+  return res;
+}
+function openDoctor(name) {
+  var p = (D.providers || []).filter(function (x) { return x.name === name; })[0] || {name: name, type: 'doctor', n: 0, files: []}, t = PIC[p.type] || PIC.doctor;
+  var cs = (D.costs || []).filter(function (c) { return c.who === name; }).sort(function (a, b) { return (a.date || '') < (b.date || '') ? 1 : -1; }), tot = cs.reduce(function (s, c) { return s + c.amount; }, 0);
+  var b = drawer(name, t[2].toUpperCase() + ' // PROFILE', function () { openDoctor(name); });
+  fitModal(b, 'sm');
+  var ly = (p.last || '').slice(0, 4); kpis(b, [['DOCUMENTS', p.n || (p.files || []).length], ['INVOICES', cs.length], ['COSTS', cs.length ? eur(tot) : '-', cs.length ? O : null], ['LAST SEEN', ly || '-']]);
+  b.appendChild(el('div', 'sec', 'CONTACT (READ FROM YOUR DOCUMENTS, PLEASE CHECK)'));
+  var ct = el('div', 'ctc'); b.appendChild(ct); ct.appendChild(el('p', 'hint', 'SEARCHING DOCUMENTS ...'));
+  texts().then(function (tx) { var c = contactOf(p, tx); clear(ct); var any = false;
+    [['ADDRESS', c.addr], ['PHONE', c.phone], ['FAX', c.fax], ['E-MAIL', c.email], ['WEB', c.web]].forEach(function (r) { if (r[1]) { any = true; para(ct, r[0] + ' //', r[1]); } });
+    if (!any) ct.appendChild(el('p', '', 'No contact details found near this name in the document texts.'));
+    var q = el('a', '', 'FIND ON THE WEB ↗'); q.href = 'https://www.google.com/search?q=' + encodeURIComponent(name + (c.addr ? ' ' + c.addr.split(',').pop() : '')); q.target = '_blank'; q.rel = 'noopener noreferrer'; ct.appendChild(q); }).catch(function () { clear(ct); ct.appendChild(el('p', '', 'Texts not available.')); });
+  b.appendChild(el('div', 'sec', 'WHAT YOUR FILES SAY'));
+  var cats = {}; (p.files || []).map(fileById).filter(Boolean).forEach(function (f) { cats[f.cat] = (cats[f.cat] || 0) + 1; });
+  if (Object.keys(cats).length) pt(b, (p.first ? fmtD(p.first) + ' to ' + fmtD(p.last) + ': ' : '') + Object.keys(cats).map(function (k) { return (CAT[k] || [k])[0].toLowerCase() + ' ' + cats[k]; }).join(', '));
+  
+  var dg = D.diagnoses.filter(function (d) { return (p.files || []).indexOf(d.src) >= 0; }); if (dg.length) pt(b, 'Diagnoses in these documents: ' + dg.map(function (d) { return d.code + ' ' + d.text; }).slice(0, 8).join('; '));
+  var sec = el('div'), bt = el('div', 'btns'); b.appendChild(bt); b.appendChild(sec);
+  function show(w) { clear(sec);
+    if (w === 'heat') { sec.appendChild(el('div', 'sec', 'COST HEATMAP // YEAR × KIND')); var ys = {}, ks = {}; cs.forEach(function (c) { var y = (c.date || '????').slice(0, 4); (ys[y] = ys[y] || {})[c.kind] = (ys[y][c.kind] || 0) + c.amount; ks[c.kind] = 1; });
+      var yl = Object.keys(ys).sort(), kl = Object.keys(ks), mx = 1; yl.forEach(function (y) { kl.forEach(function (k) { mx = Math.max(mx, ys[y][k] || 0); }); });
+      if (!yl.length) { sec.appendChild(el('p', '', 'No invoices.')); return; }
+      var tb = el('table', 'hmt'), hr = el('tr'); hr.appendChild(el('th', '', '')); yl.forEach(function (y) { hr.appendChild(el('th', '', y)); }); tb.appendChild(hr);
+      kl.forEach(function (k) { var r = el('tr'), th = el('th', '', k); th.style.color = KC[k] || '#8aa4b0'; r.appendChild(th); yl.forEach(function (y) { var v = ys[y][k] || 0, td = el('td', '', v ? Math.round(v) + '€' : ''); td.style.background = v ? (KC[k] || '#8aa4b0') : 'transparent'; td.style.opacity = v ? .3 + .7 * Math.sqrt(v / mx) : 1; r.appendChild(td); }); tb.appendChild(r); });
+      sec.appendChild(tb); }
+    else if (w === 'inv') { sec.appendChild(el('div', 'sec', 'INVOICES (' + cs.length + ') // NEWEST FIRST')); if (!cs.length) sec.appendChild(el('p', '', 'No invoices.'));
+      cs.forEach(function (c) { var r = el('div', 'pv'); r.appendChild(el('span', '', fmtD(c.date) + ' // ' + c.kind)); r.appendChild(el('span', 'yr', eur(c.amount))); var f = fileById(c.id); if (f) r.onclick = function () { openFiles(f.name, [f], 'INVOICE'); }; sec.appendChild(r); }); }
+  }
+  [['COST HEATMAP', 'heat'], ['LIST OF INVOICES', 'inv']].forEach(function (a) { var bb = el('button', '', a[0]); bb.onclick = function () { show(a[1]); }; bt.appendChild(bb); });
+  var db = el('button', '', 'ALL DOCUMENTS'); db.onclick = function () { openFiles(name, (p.files || []).map(fileById).filter(Boolean), t[2]); }; bt.appendChild(db);
+  if (cs.length) show('heat');
+}
 var COSTHITS = [];
-var KC = {'Therapy': '#b9a7ff', 'Prevention / yoga': '#8fe6b8', 'Lab tests': '#ff9a3d', 'Medication': '#ffd166', 'Dental': '#f2e6a0', 'Doctor visit': '#7fdcff', 'Other': '#8aa4b0'};
+var KC = {'Therapy': '#b9a7ff', 'Prevention / yoga': '#8fe6b8', 'Lab tests': '#ff9a3d', 'Medication': '#ffd166', 'Dental': '#ffd166', 'Doctor visit': '#7fdcff', 'Other': '#8aa4b0'};
 function drawCosts() {
   var c = $('cCost'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, cs = D.costs || [];
   g.clearRect(0, 0, W, H); COSTHITS = [];
@@ -789,6 +1072,7 @@ function drawCosts() {
   var yk = Object.keys(ys).sort(), mx = 1; yk.forEach(function (y) { var s = 0; Object.keys(ys[y]).forEach(function (k) { s += ys[y][k]; }); mx = Math.max(mx, s); });
   tx(g, 'TOTAL ' + eur(total) + ' // ' + cs.length + ' BILLS', W, 11, 11, '#fff', 'right');
   if (opt('pProv') === 'COST HEATMAP') { drawCostHeat(g, W, H, cs); return; }
+  if (opt('pProv') === 'COST TREEMAP') { drawTreemap(g, W, H, cs); return; }
   var legW = 170, L = 44, T = 24, B = 16, bw = Math.min(70, (W - legW - L - 10) / yk.length);
   for (var i = 0; i <= 3; i++) { var v = mx * i / 3, y = H - B - (v / mx) * (H - T - B); g.strokeStyle = 'rgba(25,211,255,.08)'; g.beginPath(); g.moveTo(L, y); g.lineTo(L + bw * yk.length, y); g.stroke(); tx(g, Math.round(v) + '€', L - 4, y + 3, 9, DIM, 'right'); }
   yk.forEach(function (y, j) { var base = H - B, sum = 0; Object.keys(ys[y]).forEach(function (k) { var h = ys[y][k] / mx * (H - T - B); g.fillStyle = KC[k] || '#888'; g.fillRect(L + j * bw + 3, base - h, bw - 6, h); base -= h; sum += ys[y][k]; });
@@ -798,7 +1082,8 @@ function drawCosts() {
   tx(g, 'ONLY SCANNED BILLS, NOT COMPLETE', lx, H - 3, 8.5, 'rgba(127,220,245,.4)');
 }
 function costEvents() { var c = $('cCost');
-  c.addEventListener('mousemove', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = COSTHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && (q.h == null || (y >= q.y && y < q.y + q.h)); })[0]; if (h) showTip(e.clientX, e.clientY, h.t); else hideTip(); });
+  c.addEventListener('click', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = TREEHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; })[0]; if (h && opt('pProv') === 'COST TREEMAP') openDoctor(h.who); });
+  c.addEventListener('mousemove', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = (opt('pProv') === 'COST TREEMAP' ? TREEHITS : COSTHITS).filter(function (q) { return x >= q.x && x < q.x + q.w && (q.h == null || (y >= q.y && y < q.y + q.h)); })[0]; c.style.cursor = h && h.who ? 'pointer' : ''; if (h) showTip(e.clientX, e.clientY, h.t); else hideTip(); });
   c.addEventListener('mouseleave', hideTip); }
 
 /* ---------------- drawer */
@@ -810,11 +1095,14 @@ function openFile(f, how) {
 }
 /* pop-ups work like WealthView: centered, dark backdrop, half the screen wide, as tall as the content; Close / Esc / click outside closes; BACK returns to the pop-up before */
 var MSTACK = [], MCUR = null, MRO = null;
-function closeModal() { var m = $('modal'); m.classList.remove('on'); clear(m); MSTACK = []; MCUR = null; hideTip(); }
+function closeModal() { AREANAV = null; var m = $('modal'); m.classList.remove('on'); clear(m); MSTACK = []; MCUR = null; hideTip(); }
+function fitModal(b, cls) { if (b && b.parentNode) b.parentNode.classList.add(cls); }
+function kpis(b, arr) { var w = el('div', 'kpis'); arr.forEach(function (k) { var c = el('div', 'kpi'), v = el('div', 'kv', String(k[1])); if (k[2]) v.style.color = k[2]; c.appendChild(v); c.appendChild(el('div', 'kl', k[0])); w.appendChild(c); }); b.appendChild(w); return w; }
+function pt(b, txt, col) { var p = el('p', 'pt', txt); if (col) p.style.borderLeftColor = col; b.appendChild(p); return p; }
 function drawer(title, meta, reopen) {
   var m = $('modal');
   if (m.classList.contains('on') && MCUR && !drawer.noPush) MSTACK.push(MCUR);
-  drawer.noPush = false; MCUR = reopen || null; clear(m); hideTip();
+  drawer.noPush = false; MCUR = reopen || null; AREANAV = null; clear(m); hideTip();
   var box = el('div', 'modal'), mh = el('div', 'mh'); mh.appendChild(el('h3', '', title));
   var btns = el('div', 'mbtn');
   if (MSTACK.length) { var bk = el('button', '', '◀ BACK'); bk.onclick = function () { var f = MSTACK.pop(); drawer.noPush = true; MCUR = null; f(); }; btns.appendChild(bk); }
@@ -828,7 +1116,7 @@ function drawer(title, meta, reopen) {
 }
 function modalFrame(box) { box.setAttribute('data-title', ''); frame(box); }
 function openFiles(title, files, meta) {
-  var b = drawer(title, (meta || '') + ' // ' + files.length + ' FILE(S)', function () { openFiles(title, files, meta); });
+  var b = drawer(title, (meta || '') + ' // ' + files.length + ' FILE(S)', function () { openFiles(title, files, meta); }); fitModal(b, 'md');
   files.forEach(function (f) {
     var card = el('div', 'fcard'); card.appendChild(el('div', 'fn', f.name));
     card.appendChild(el('div', 'fm', fmtD(f.date) + ' (DATE FROM ' + (f.dsrc || '?').toUpperCase() + ') // ' + (CAT[f.cat] || [f.cat])[0] + ' // ' + f.ext.toUpperCase() + ' ' + fmtB(f.size) + (f.pages ? ' // ' + f.pages + (f.ext === 'dicom' ? ' IMAGES' : ' PAGES') : '') + (f.ocr ? ' // OCR' : '') + (f.labs ? ' // ' + f.labs + ' LAB VALUES' : '')));
@@ -873,9 +1161,16 @@ function search(q) {
 
 /* ---------------- settings */
 function settings() {
-  var p = (D && D.person) || {}, b = drawer('SETTINGS', 'HEALTHVIEW ' + VERSION + ' // SAVED IN THE HEALTHVIEW FOLDER', settings);
+  var p = (D && D.person) || {}, root = drawer('SETTINGS', 'HEALTHVIEW ' + VERSION + ' // SAVED IN THE HEALTHVIEW FOLDER', settings), b = root; fitModal(root, 'md');
+  var tabBar = el('div', 'stabs'), P = {}, TB = {};
+  root.appendChild(tabBar);
+  [['profile', 'PROFILE'], ['display', 'DISPLAY // 3D'], ['folders', 'FOLDERS'], ['security', 'SECURITY'], ['imp', 'IMPORT GUIDES']].forEach(function (t) {
+    if (t[0] === 'folders' && DEMO) return; var pn = el('div', 'spane'); pn.hidden = true; P[t[0]] = pn; root.appendChild(pn);
+    var bt = el('button', '', t[1]); bt.onclick = function () { Object.keys(P).forEach(function (k) { P[k].hidden = k !== t[0]; TB[k].classList.toggle('on', k === t[0]); }); }; TB[t[0]] = bt; tabBar.appendChild(bt); });
+  function card(pane, title) { var c = el('div', 'scard'); c.appendChild(el('h4', '', title)); pane.appendChild(c); return c; }
+  P.profile.hidden = false; TB.profile.classList.add('on');
   if (!DEMO) {
-    b.appendChild(el('div', 'sec', 'HEALTH FOLDERS'));
+    b = card(P.folders, 'HEALTH FOLDERS');
     b.appendChild(el('div', 'hint', 'HEALTHVIEW READS EVERY FOLDER IN THIS LIST (WITH ALL SUBFOLDERS). IT NEVER CHANGES YOUR FILES.'));
     var roots = ((D && D.roots) || (D && D.root ? [D.root] : [])).slice(), fl = el('div', 'flist'); b.appendChild(fl);
     var fadd = el('input'); fadd.placeholder = 'C:\\PATH\\TO\\ANOTHER\\FOLDER'; fadd.spellcheck = false;
@@ -890,7 +1185,7 @@ function settings() {
     fsv.onclick = function () { api('/api/folders', {json: {roots: roots}}).then(function (r) { return r.json(); }).then(function (j) { fmsg.textContent = j.ok ? 'SAVED // RESCANNING...' : (j.error || 'ERROR').toUpperCase(); if (j.ok) { $('scanBar').dataset.run = '1'; pollScan(false); } }); };
     drawRoots(); b.appendChild(fadd); b.appendChild(fbr); b.appendChild(fbtn); b.appendChild(fsv); b.appendChild(fmsg);
   }
-  b.appendChild(el('div', 'sec', 'PROFILE'));
+  b = card(P.profile, 'PROFILE');
   b.appendChild(el('label', '', 'NAME')); var nm = el('input'); nm.value = p.name || ''; nm.maxLength = 60; b.appendChild(nm);
   b.appendChild(el('label', '', 'BLOOD GROUP' + (p.blood_src === 'apple health' ? ' (NOW FROM APPLE HEALTH)' : ''))); var bg = el('select');
   ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'].forEach(function (v) { var o = el('option', '', v || 'UNKNOWN'); o.value = v; if ((p.blood_src === 'settings' ? p.blood : '') === v) o.selected = true; bg.appendChild(o); }); b.appendChild(bg);
@@ -901,22 +1196,33 @@ function settings() {
   var sv = el('button', '', 'SAVE PROFILE'), msg = el('div', 'meta', ''); sv.style.marginTop = '8px'; b.appendChild(sv); b.appendChild(msg);
   sv.onclick = function () { api('/api/settings', {json: {name: nm.value, blood_group: bg.value, weight_kg: wk.value, zip_password: zpw.value}}).then(function (r) { return r.json(); }).then(function (j) { msg.textContent = j.ok ? 'SAVED // RESCANNING...' : (j.error || 'ERROR').toUpperCase(); if (j.ok) { $('scanBar').dataset.run = '1'; pollScan(false); } }); };
 
-  b.appendChild(el('div', 'sec', 'CHANGE PIN'));
+  b = card(P.security, 'CHANGE PIN');
   function inp(ph) { var i = el('input'); i.type = 'password'; i.inputMode = 'numeric'; i.maxLength = 4; i.placeholder = ph; b.appendChild(i); return i; }
   var a = inp('OLD PIN'), n1 = inp('NEW PIN'), n2 = inp('NEW PIN AGAIN'), pm = el('div', 'meta', ''), go = el('button', '', 'SAVE NEW PIN'); b.appendChild(go); b.appendChild(pm);
   go.onclick = function () { if (!/^\d{4}$/.test(n1.value) || n1.value !== n2.value) { pm.textContent = 'NEW PIN: 4 DIGITS, BOTH THE SAME'; return; }
     api('/api/changepin', {json: {pin: a.value, new: n1.value}}).then(function (r) { return r.json(); }).then(function (j) { pm.textContent = j.ok ? 'PIN CHANGED' : (j.error || 'ERROR').toUpperCase(); }); };
 
   var info = (D && D.apple_info) || {};
-  b.appendChild(el('div', 'sec', 'APPLE HEALTH (IPHONE)'));
+  b = card(P.imp, 'APPLE HEALTH (IPHONE)');
   b.appendChild(el('div', 'meta', 'NOW: ' + (info.days ? info.days + ' DAYS, ' + fmtD(info.first) + ' - ' + fmtD(info.last) : 'NO DATA')));
   var ol = el('ol'); ['On the iPhone open the Health app.', 'Tap your profile picture (top right).', 'Tap "Export All Health Data" and confirm. This can take a few minutes.',
     'Share > Save to Files > your Health folder > "Apple Health" folder.', 'Click RESCAN. HealthView reads export.zip: steps, heart rate, weight, sleep, blood pressure, blood type.'].forEach(function (t) { ol.appendChild(el('li', '', t)); });
   b.appendChild(ol); b.appendChild(el('div', 'hint', 'KEEP OLD EXPORTS: NEWER DATA WINS PER DAY. TIP: ENTER YOUR BLOOD TYPE IN HEALTH > MEDICAL ID FIRST.'));
-  b.appendChild(el('div', 'sec', 'ePA (KRANKENKASSE APP)'));
+  b = card(P.imp, 'ePA (KRANKENKASSE APP)');
   var ol2 = el('ol'); ['Open your Krankenkasse ePA app (e.g. TK-App > TK-Safe, AOK Mein Leben).', 'Open a document (Arztbrief, Befund, Laborbefund, Medikationsplan).', 'Download / share it as PDF.',
     'Save it to your Health folder > ePA.', 'Click RESCAN. New PDFs are read, old ones are skipped.'].forEach(function (t) { ol2.appendChild(el('li', '', t)); });
   b.appendChild(ol2); b.appendChild(el('div', 'hint', 'THE ePA HAS NO INTERFACE FOR OTHER APPS. SAVING THE PDFs IS THE SAFE WAY.'));
+  b = card(P.display, '3D MODEL // PERFORMANCE');
+  var DS = {fps: 0, level: 3}; try { Object.assign(DS, JSON.parse(localStorage.getItem('hvDisp') || '{}')); } catch (e) {}
+  var LVN = ['', 'SIMPLE', 'BALANCED', 'DETAILED', 'ULTRA'], LVT = ['', 'Fewer organs, soft picture. Coolest and fastest.', 'Main organs, normal picture.', 'All organs, sharp picture. Default.', 'All organs, sharpest picture. Needs a good graphics card.'];
+  function saveDS() { try { localStorage.setItem('hvDisp', JSON.stringify(DS)); } catch (e) {} if (window.HV3D && window.HV3D.setQuality) window.HV3D.setQuality(DS); }
+  function dial(title, hint, min, max, step, val, fmt, on) { var w = el('div', 'dial'), h = el('div', 'dh'); h.appendChild(el('span', '', title)); var vv = el('b', '', fmt(val)); h.appendChild(vv); w.appendChild(h);
+    var r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; r.oninput = function () { vv.textContent = fmt(+r.value); on(+r.value); fill(); }; w.appendChild(r);
+    function fill() { r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); } fill(); var hn = el('div', 'hint', hint(val)); w.appendChild(hn); r.addEventListener('input', function () { hn.textContent = hint(+r.value); }); b.appendChild(w); return r; }
+  dial('REFRESH RATE', function (v) { return v >= 60 ? 'Follows your screen. Smoothest.' : 'Draws the 3D body ' + v + ' times per second. Lower = less heat and battery.'; }, 10, 60, 5, DS.fps > 0 ? DS.fps : 60, function (v) { return v >= 60 ? 'MAX' : v + ' FPS'; }, function (v) { DS.fps = v >= 60 ? 0 : v; saveDS(); });
+  dial('MODEL COMPLEXITY', function (v) { return LVT[v]; }, 1, 4, 1, DS.level, function (v) { return v + ' // ' + LVN[v]; }, function (v) { DS.level = v; saveDS(); });
+  var live = el('div', 'live', ''), rs = el('button', '', 'RESET TO DEFAULT'); rs.onclick = function () { DS = {fps: 0, level: 3}; saveDS(); drawer.noPush = true; settings(); }; b.appendChild(live); b.appendChild(rs);
+  var lt = setInterval(function () { if (!live.isConnected) { clearInterval(lt); return; } var H3 = window.HV3D; live.textContent = H3 && H3.ready ? 'NOW: ' + H3.fps + ' FPS // ' + H3.ms + ' MS PER FRAME' : '3D NOT RUNNING (2D FALLBACK)'; }, 500);
 }
 
 /* ---------------- clock, resize, idle lock */
@@ -935,15 +1241,15 @@ function titleLoop() {
   var ph = (now % 3500) / 3500, sx = x0 - tw0 * 0.3 + ph * tw0 * 1.6, gr = g.createLinearGradient(sx - tw0 * 0.12, 0, sx + tw0 * 0.12, 0);
   gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.shadowColor = '#ffffff'; g.shadowBlur = 10; tx(g, T, cx, ty, fs, gr, 'center'); g.shadowBlur = 0;
-  var st = (D && D.person && D.person.name ? D.person.name.toUpperCase() + ' // ' : '') + 'SECURE MEDICAL ARCHIVE // ' + ($('scanBar').hidden ? 'ONLINE' : 'SCANNING');
+  var st = '// SECURE MEDICAL ARCHIVE //';
   tx(g, st, cx, ty + 24, W < 520 ? 9.5 : 14, 'rgba(180,230,255,.62)', 'center');
-  var ws = ['Holistic', 'Electronic', 'Archive', 'of', 'Labs,', 'Trends,', 'Health,', 'Vitals,', 'Imaging,', 'Evidence', '&', 'Wellbeing'], parts = [];
+  var ws = ['Holistic', 'Analysis', 'of', 'Labs,', 'Trends,', 'Health,', 'Vitals,', 'Imaging,', 'Evidence', '&', 'Wellbeing'], parts = [];
   ws.forEach(function (w0, i) { var w = window.HV_tr ? window.HV_tr(w0) : w0; var b = 'HEALTHVIEW'.indexOf(w0[0].toUpperCase()) >= 0 && !/^(of|&)$/.test(w0); parts.push([b, w[0]]); parts.push([false, w.slice(1) + (i < ws.length - 1 ? ' ' : '')]); });
   var sz = W < 520 ? 7 : 9, fnt = function (b) { return (b ? 'bold ' : '') + sz + 'px Consolas,monospace'; }, sw = 0;
   parts.forEach(function (q) { g.font = fnt(q[0]); sw += g.measureText(q[1]).width; });
   var px = cx - sw / 2; g.textAlign = 'left'; g.fillStyle = 'rgba(255,154,61,.85)';
   parts.forEach(function (q) { g.font = fnt(q[0]); g.fillText(q[1], px, ty + 41); px += g.measureText(q[1]).width; });
-  if (!DEMO) tx(g, 'HEALTHVIEW // OPEN SOURCE', cx, ty + 53, 9, 'rgba(180,230,255,.6)', 'center');
+  tx(g, 'HEALTHVIEW // OPEN SOURCE', cx, ty + 53, 9, 'rgba(180,230,255,.6)', 'center');
   setTimeout(function () { requestAnimationFrame(titleLoop); }, 50);
 }
 function startTitle() { if (!TITLE_RUN) { TITLE_RUN = true; requestAnimationFrame(titleLoop); } }
@@ -1005,6 +1311,7 @@ function drawActivity() {
   if (mode === 'METRICS' || mode === 'NO DATA') { drawMetrics(g, W, H, act); $('actNote').textContent = note + (st.length ? '' : ' // NO STEPS IN THE EXPORT: IPHONE SETTINGS > PRIVACY > MOTION & FITNESS > FITNESS TRACKING ON'); return; }
   if (!st.length) return;
   var mx = Math.max.apply(0, st.map(function (x) { return x[1]; })), avg = st.reduce(function (a, x) { return a + x[1]; }, 0) / st.length;
+  if (mode === 'CALENDAR' && H > W * 1.1) { drawCalTall(g, W, H, st); $('actNote').textContent = note; return; }
   if (mode === 'CALENDAR') {
     var d0 = new Date(st[0][0] + 'T12:00:00'), d1 = new Date(st[st.length - 1][0] + 'T12:00:00'), map = {}; st.forEach(function (x) { map[x[0]] = x[1]; });
     var start = new Date(d0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -1033,10 +1340,22 @@ function drawActivity() {
   }
   $('actNote').textContent = note;
 }
+function drawCalTall(g, W, H, st) {   // weeks run top to bottom so a tall box is filled
+  var d0 = new Date(st[0][0] + 'T12:00:00'), d1 = new Date(st[st.length - 1][0] + 'T12:00:00'), map = {}; st.forEach(function (x) { map[x[0]] = x[1]; });
+  var start = new Date(d0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  var weeks = Math.ceil((d1 - start) / (7 * 864e5)) + 1, L = 50, T = 18, cs = Math.max(3, Math.min((W - L - 6) / 7, (H - T - 26) / weeks) - 2), lastM = -1;
+  ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].forEach(function (d, i) { tx(g, d, L + i * (cs + 2) + cs / 2, 11, 9, DIM, 'center'); });
+  for (var w = 0; w < weeks; w++) for (var dd = 0; dd < 7; dd++) {
+    var day = new Date(start.getTime() + (w * 7 + dd) * 864e5), k = day.getFullYear() + '-' + ('0' + (day.getMonth() + 1)).slice(-2) + '-' + ('0' + day.getDate()).slice(-2), v = map[k], x = L + dd * (cs + 2), y = T + w * (cs + 2);
+    g.fillStyle = v == null ? 'rgba(25,211,255,.05)' : mix('#0b3346', '#8fe6b8', Math.min(1, v / 12000)); g.fillRect(x, y, cs, cs);
+    if (dd === 0 && day.getMonth() !== lastM) { lastM = day.getMonth(); if (cs > 5 || day.getMonth() % 3 === 0) tx(g, day.toLocaleDateString('en', {month: 'short'}).toUpperCase() + " '" + String(day.getFullYear()).slice(2), 2, y + Math.min(cs, 9), 9, DIM); }
+  }
+  tx(g, 'LESS', W - 122, H - 4, 9, DIM); for (var q = 0; q < 5; q++) { g.fillStyle = mix('#0b3346', '#8fe6b8', q / 4); g.fillRect(W - 92 + q * 13, H - 13, 11, 11); } tx(g, 'MORE', W - 26, H - 4, 9, DIM);
+}
 function drawMetrics(g, W, H, act) {
   var keys = Object.keys(SERN).filter(function (k) { return (act[k] || []).length; }).concat(Object.keys(act).filter(function (k) { return !SERN[k]; }));
   if (!keys.length) { tx(g, 'NO APPLE HEALTH DATA', W / 2, H / 2, 12, DIM, 'center'); return; }
-  var cols = Math.max(1, Math.min(4, Math.floor(W / 190))), rows = Math.ceil(keys.length / cols), cw = W / cols, ch = Math.min(80, H / rows);
+  var cols = Math.max(1, Math.min(4, Math.floor(W / 190))), rows = Math.ceil(keys.length / cols), cw = W / cols, ch = Math.max(60, Math.min(170, H / rows));
   keys.forEach(function (k, i) {
     var x = (i % cols) * cw, y = Math.floor(i / cols) * ch, s = act[k], vals = s.map(function (r) { return r[1]; }), avg = vals.reduce(function (a, v) { return a + v; }, 0) / vals.length, mn = Math.min.apply(0, vals), mx = Math.max.apply(0, vals);
     g.strokeStyle = 'rgba(25,211,255,.15)'; g.strokeRect(x + 2, y + 2, cw - 4, ch - 4);
@@ -1281,11 +1600,19 @@ function bodyLoop() {
   drawCallouts(g, t, false);
   setTimeout(function () { requestAnimationFrame(bodyLoop); }, 40);
 }
+function ecgAt(b) { function g(c, w) { var d = (b - c) / w; return Math.exp(-d * d); }
+  return .16 * g(.02, .022) - .30 * g(.106, .006) + 2.1 * g(.12, .0075) - .65 * g(.135, .007) + .42 * g(.30, .045); }
 function drawEcg(g, W, H, t) {
-  var e = BODY.ecg, bt = avBeat(t); e.push(bt); if (e.length > 140) e.shift();
-  var x0 = W / 2 - 110, y0 = H - 34, w = 220; g.strokeStyle = 'rgba(255,77,77,.25)'; g.strokeRect(x0, y0 - 22, w, 30);
-  g.strokeStyle = '#ff4d4d'; g.lineWidth = 1.6; g.beginPath(); e.forEach(function (v, i) { var x = x0 + i / 140 * w, y = y0 - 6 - v * 14 + (i % 2 ? .4 : -.4); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.lineWidth = 1;
-  tx(g, '\u2665 ' + avBpm() + ' BPM // ' + Math.round(BODY.fig.sh.h * 100) + ' CM // ' + Math.round(BODY.fig.sh.w) + ' KG // MOVE MOUSE = TURN' + (BODY.t3 ? ' // WHEEL = ZOOM // DOUBLE-CLICK = RESET // ' + window.HV3D.fps + ' FPS' : ''), W / 2, H - 6, 10, 'rgba(255,140,140,.85)', 'center');
+  var N = 320, e = BODY.ecg, st = 1 / 120, bpm = avBpm();
+  if (BODY.ecgT == null || t - BODY.ecgT > .5) BODY.ecgT = t - st;
+  var n = 0; while (BODY.ecgT + st <= t && n < 12) { BODY.ecgT += st; e.push(ecgAt((BODY.ecgT * bpm / 60) % 1)); if (e.length > N) e.shift(); n++; }
+  var x0 = W / 2 - 120, y0 = H - 30, w = 240, bl = y0 - 8, amp = 21;
+  var gr = g.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, 'rgba(255,77,77,0)'); gr.addColorStop(.22, 'rgba(255,77,77,1)'); gr.addColorStop(.7, 'rgba(255,77,77,1)'); gr.addColorStop(1, 'rgba(255,77,77,0)');
+  var gb = g.createLinearGradient(x0, 0, x0 + w, 0); gb.addColorStop(0, 'rgba(255,77,77,0)'); gb.addColorStop(.5, 'rgba(255,77,77,.16)'); gb.addColorStop(1, 'rgba(255,77,77,0)');
+  g.strokeStyle = gb; g.beginPath(); g.moveTo(x0, bl); g.lineTo(x0 + w, bl); g.stroke();
+  g.strokeStyle = gr; g.lineWidth = 1.7; g.shadowColor = 'rgba(255,77,77,.8)'; g.shadowBlur = 6; g.beginPath();
+  e.forEach(function (v, i) { var x = x0 + 2 + i / N * (w - 4), y = bl - v * amp; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0; g.lineWidth = 1;
+  tx(g, '\u2665 ' + bpm + ' BPM // ' + Math.round(BODY.fig.sh.h * 100) + ' CM // ' + Math.round(BODY.fig.sh.w) + ' KG // MOVE MOUSE = TURN' + (BODY.t3 ? ' // WHEEL = ZOOM // DOUBLE-CLICK = RESET // ' + window.HV3D.fps + ' FPS' : ''), W / 2, H - 6, 10, 'rgba(255,140,140,.85)', 'center');
 }
 function drawCallouts(g, t, is3d) {
   var W = BODY.fig.W;
@@ -1314,8 +1641,24 @@ function bodyEvents() {
     AVPAR.zoom = Math.max(1, Math.min(5, AVPAR.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); }, {passive: false});
   c.addEventListener('dblclick', function (e) { if (bodyHit(e)) return; AVPAR.zoom = 1; if (window.HV3D && window.HV3D.front) window.HV3D.front(); });
 }
+var AREANAV = null;
+function areaNav(o, mb) {
+  var list = (BODY.boxes || []).slice().sort(function (a, b) { return (a.pt ? a.pt[1] : 0) - (b.pt ? b.pt[1] : 0); }).map(function (b) { return b.o; }), i = list.indexOf(o), n = list.length;
+  if (i < 0 || n < 2) return;
+  var pv = list[(i - 1 + n) % n], nx = list[(i + 1) % n], bt = mb.parentNode.querySelector('.mbtn');
+  function go(t) { return function () { drawer.noPush = true; MCUR = null; openArea(t); }; }
+  AREANAV = {prev: go(pv), next: go(nx)};
+  var a = el('button', 'arr', '◀ ' + shortText(pv.a.name, 16)), b = el('button', 'arr', shortText(nx.a.name, 16) + ' ▶');
+  a.title = 'Previous area (left arrow key)'; b.title = 'Next area (right arrow key)'; a.onclick = AREANAV.prev; b.onclick = AREANAV.next;
+  bt.insertBefore(b, bt.firstChild); bt.insertBefore(a, bt.firstChild);
+}
+window.addEventListener('keydown', function (e) {
+  if (!AREANAV || !$('modal').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); AREANAV.prev(); } else if (e.key === 'ArrowRight') { e.preventDefault(); AREANAV.next(); }
+});
 function openArea(o) {
   var mb = drawer(o.a.name, 'BODY MAP // ' + (o.lvl >= 1 ? SEVN[o.lvl] : o.lvl === 0 ? 'IN RANGE' : 'INFO'), function () { openArea(o); });
+  areaNav(o, mb);
   if (o.keys.length) {
     mb.appendChild(el('div', 'sec', 'LAB VALUES // CLICK FOR CHART + HISTORY'));
     var t = el('table', 't'), hr = el('tr'); ['MARKER', 'LATEST', 'DATE', 'STATUS', 'TESTS'].forEach(function (h) { hr.appendChild(el('th', '', h)); }); t.appendChild(hr);
@@ -1326,7 +1669,7 @@ function openArea(o) {
     mb.appendChild(t);
   }
   if (o.dx.length) { mb.appendChild(el('div', 'sec', 'DIAGNOSES')); o.dx.forEach(function (d) { var it = el('div', 'it'), a = el('div', 'a'), l = el('span', 'lbl'); l.appendChild(el('span', 'code', d.code)); l.appendChild(document.createTextNode(d.text)); a.appendChild(l); it.appendChild(a);
-    var ex = (KB._icd || {})[d.code.split('.')[0]] || (KB._icd || {})[d.code.slice(0, 3)]; it.appendChild(el('div', 'sub', (ex ? ex + ' // ' : '') + fmtD(d.date))); it.onclick = function () { var f = fileById(d.src); if (f) openFiles(f.name, [f]); }; mb.appendChild(it); }); }
+    var ex = (KB._icd || {})[d.code.split('.')[0]] || (KB._icd || {})[d.code.slice(0, 3)]; it.appendChild(el('div', 'sub', (ex ? ex + ' // ' : '') + fmtD(d.date))); it.onclick = function () { openDx(d); }; mb.appendChild(it); }); }
   if (o.a.hfe && geneticQuals().length) { mb.appendChild(el('div', 'sec', 'GENETICS')); var p = el('div', 'it'); p.appendChild(el('div', 'lbl', geneticQuals().map(function (q) { return q.label + ': ' + q.result; }).join(' // '))); p.appendChild(el('div', 'sub', (KB.hfe || {}).high)); link(p, (KB.hfe || {}).url); mb.appendChild(p); }
   if (o.quals.length) { mb.appendChild(el('div', 'sec', 'INFECTION SCREENING (LATEST)')); var t2 = el('table', 't'); o.quals.forEach(function (q) { var tr = el('tr'); [q.label, q.result.toUpperCase(), fmtD(q.date)].forEach(function (v) { tr.appendChild(el('td', '', v)); }); t2.appendChild(tr); }); mb.appendChild(t2); }
   if (o.a.body) { var p2 = D.person || {}; if (p2.weight && p2.height_m) { var h = p2.height_m; para(mb, 'BODY //', Math.round(h * 100) + ' cm, ' + p2.weight[1] + ' kg, BMI ' + (p2.weight[1] / (h * h)).toFixed(1) + '. Healthy BMI 18.5-24.9 means ' + Math.round(18.5 * h * h) + '-' + Math.round(24.9 * h * h) + ' kg at your height.'); } }
@@ -1400,4 +1743,8 @@ function init() {
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') search(e.target.value); });
 }
 init();
+
+(function () { var mq = window.matchMedia('(min-aspect-ratio:21/9)'), chat = document.getElementById('chat'), grid = document.getElementById('grid'), foot = document.getElementById('foot');
+  function place() { if (!chat || !grid) return; if (mq.matches) { if (chat.parentNode !== grid) grid.appendChild(chat); } else if (chat.parentNode === grid) { grid.parentNode.insertBefore(chat, foot || grid.nextSibling); } }
+  place(); if (mq.addEventListener) mq.addEventListener('change', place); else mq.addListener(place); })();
 })();

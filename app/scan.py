@@ -32,7 +32,7 @@ HV = HERE.parent
 DATA = Path(os.environ.get('HV_DATA') or (HV / 'data'))  # env override: used by the demo session
 CFG_FILE = Path(os.environ.get('HV_CFG') or (HV / 'healthview-config.json'))
 CACHE_V = 4
-VERSION = '1.5.2'
+VERSION = '1.5.3'
 APPLE_V = 3
 TMP = DATA / 'tmp'
 
@@ -41,7 +41,7 @@ SKIP_EXT = {'.dll', '.exe', '.config', '.manifest', '.nlp', '.cch', '.chm', '.vx
 IMG_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.tif', '.tiff', '.bmp', '.gif', '.webp'}
 AUDIO_EXT = {'.mp3', '.m4a', '.wav', '.aac'}
 VIDEO_EXT = {'.mov', '.mp4', '.avi'}
-SKIP_DIRS = {'dcsview', '$recycle.bin', 'node_modules', '__pycache__', '.git', 'docs-images'}
+SKIP_DIRS = {'dcsview', '$recycle.bin', 'node_modules', '__pycache__', '.git', 'docs-images', 'books'}
 
 
 # ---------------------------------------------------------------- small helpers

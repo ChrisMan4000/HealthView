@@ -32,6 +32,7 @@ _LIBS = HERE.parent / 'libs'          # optional extra packages (e.g. reportlab 
 if _LIBS.is_dir():
     sys.path.append(str(_LIBS))
 import scan  # noqa: E402
+MEDCACHE = {}
 import llm  # noqa: E402
 
 HV = HERE.parent
@@ -51,7 +52,7 @@ STATE = {'last': time.time(), 'tokens': {}, 'fails': 0, 'lock_until': 0.0, 'scan
 LOCK = threading.Lock()
 DEMO_LOCK = threading.Lock()
 STATIC = {'/': 'index.html', '/index.html': 'index.html', '/hv.css': 'hv.css', '/hv.js': 'hv.js',
-          '/knowledge.js': 'knowledge.js', '/i18n.js': 'i18n.js', '/knowledge-de.js': 'knowledge-de.js', '/i18n-de.js': 'i18n-de.js', '/hv-avatar.js': 'hv-avatar.js', '/hv-avatar3d.js': 'hv-avatar3d.js', '/hv-body.glb': 'hv-body.glb', '/icon.png': 'icon.png', '/avatar-bg.jpg': 'avatar-bg.jpg', '/avatar-shell.jpg': 'avatar-shell.jpg', '/avatar-bone.jpg': 'avatar-bone.jpg', '/avatar-org.jpg': 'avatar-org.jpg', '/favicon.ico': 'icon.png'}
+          '/knowledge.js': 'knowledge.js', '/i18n.js': 'i18n.js', '/knowledge-de.js': 'knowledge-de.js', '/knowledge-dx.js': 'knowledge-dx.js', '/i18n-de.js': 'i18n-de.js', '/hv-avatar.js': 'hv-avatar.js', '/hv-avatar3d.js': 'hv-avatar3d.js', '/hv-body.glb': 'hv-body.glb', '/icon.png': 'icon.png', '/avatar-bg.jpg': 'avatar-bg.jpg', '/avatar-shell.jpg': 'avatar-shell.jpg', '/avatar-bone.jpg': 'avatar-bone.jpg', '/avatar-org.jpg': 'avatar-org.jpg', '/favicon.ico': 'icon.png'}
 
 
 def pin_hash(pin, salt, n=240000):
@@ -226,6 +227,31 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/data':
             p = DD / 'data.json'
             return self._send(200, p.read_bytes() if p.exists() else b'{}')
+        if u.path == '/api/medline':
+            # Live info: sends ONLY the public ICD-10 code to MedlinePlus (US gov). No name, no data.
+            code = re.sub(r'[^A-Za-z0-9.]', '', (parse_qs(u.query).get('code') or [''])[0])[:8]
+            if not code:
+                return self._send(400, {'error': 'no code'})
+            if code in MEDCACHE:
+                return self._send(200, MEDCACHE[code])
+            try:
+                import urllib.request
+                url = ('https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.90'
+                       '&mainSearchCriteria.v.c=' + code + '&knowledgeResponseType=application/json')
+                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'HealthView-local'}), timeout=8) as r:
+                    j = json.loads(r.read().decode('utf-8', 'replace'))
+                out = []
+                for e in (j.get('feed', {}).get('entry') or [])[:3]:
+                    t = (e.get('title') or {}).get('_value', '')
+                    sm = re.sub(r'<[^>]+>', ' ', (e.get('summary') or {}).get('_value', ''))
+                    sm = re.sub(r'\s+', ' ', sm).strip()
+                    lk = ((e.get('link') or [{}])[0]).get('href', '')
+                    if t:
+                        out.append({'title': t, 'summary': sm[:1400], 'url': lk})
+                MEDCACHE[code] = {'items': out, 'source': 'MedlinePlus (U.S. National Library of Medicine)'}
+                return self._send(200, MEDCACHE[code])
+            except Exception as ex:
+                return self._send(200, {'items': [], 'error': 'offline or blocked: ' + str(ex)[:120]})
         if u.path == '/api/texts':
             p = DD / 'texts.json'
             return self._send(200, p.read_bytes() if p.exists() else b'{}')

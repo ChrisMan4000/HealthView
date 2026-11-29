@@ -56,15 +56,11 @@
       <div class="pc"><div id="laneKey"></div><canvas id="cTime"></canvas><div class="hint">WHEEL = ZOOM // DRAG = MOVE // CLICK = OPEN</div></div>
     </section>
 
-    <section class="pn" id="pBody" data-title="BIOMETRIC AVATAR // 3D BODY MAP" data-opts="ALL|ISSUES">
-      <div class="pc"><canvas id="cBody3d"></canvas><canvas id="cBody"></canvas></div>
-    </section>
-
     <section class="pn" id="pCore" data-title="BIOMETRIC CORE" data-opts="SYSTEMS|RADAR">
       <div class="pc"><canvas id="cCore"></canvas><div id="coreList"></div></div>
     </section>
 
-    <section class="pn" id="pLab" data-title="LAB TRENDS // ANALYSIS" data-opts="SINGLE|OVERLAY|HEATMAP">
+    <section class="pn" id="pLab" data-title="LAB TRENDS // ANALYSIS" data-opts="SINGLE|OVERLAY|DRIFT">
       <div class="pc labwrap">
         <div id="mList"></div>
         <div id="mMain">
@@ -74,35 +70,35 @@
         </div>
       </div>
     </section>
-
-    <section class="pn" id="pAlert" data-title="ATTENTION // OUT OF RANGE" data-opts="LATEST|HISTORY">
-      <div class="pc"><div id="sevKey"></div><div class="scroll" id="alerts"></div></div>
-    </section>
-
-    <section class="pn" id="pDiag" data-title="CONDITIONS // GENETICS // TESTS" data-opts="GROUPS|MAP">
-      <div class="pc scroll" id="diag"></div>
+    <section class="pn" id="pArch" data-title="RECORD ARCHIVE // TIMELINE">
+      <div class="pc"><canvas id="cArch"></canvas></div>
     </section>
 
     <section class="pn" id="pAct" data-title="ACTIVITY // APPLE HEALTH" data-opts="STEPS|CALENDAR|WEEKDAY|METRICS">
       <div class="pc"><canvas id="cAct"></canvas><div id="actNote" class="hint"></div></div>
     </section>
 
-    <section class="pn" id="pArch" data-title="RECORD ARCHIVE" data-opts="DONUT|HEATMAP">
-      <div class="pc"><canvas id="cArch"></canvas></div>
+    <section class="pn" id="pBody" data-title="BIOMETRIC AVATAR // 3D BODY MAP" data-opts="ALL|ISSUES">
+      <div class="pc"><canvas id="cBody3d"></canvas><canvas id="cBody"></canvas></div>
     </section>
 
-    <section class="pn" id="pFind" data-title="DOCUMENT INTEL // SUMMARY">
-      <div class="pc fwrap">
-        <div class="scroll" id="fSum"></div>
-        <div class="scroll" id="fTypes"></div>
-      </div>
+    <section class="pn" id="pAlert" data-title="ATTENTION // OUT OF RANGE" data-opts="LATEST|HISTORY">
+      <div class="pc"><div id="sevKey"></div><div class="scroll" id="alerts"></div></div>
     </section>
 
-    <section class="pn" id="pProv" data-title="PROVIDERS // COSTS" data-opts="COST BARS|COST HEATMAP">
+    <section class="pn" id="pDiag" data-title="CONDITIONS // GENETICS // TESTS" data-opts="SYSTEMS|PRIORITY|MAP">
+      <div class="pc scroll" id="diag"></div>
+    </section>
+
+    <section class="pn" id="pProv" data-title="PROVIDERS // COSTS" data-opts="COST TREEMAP|COST BARS|COST HEATMAP">
       <div class="pc fwrap">
         <div class="scroll" id="fProv"></div>
         <div class="fcost"><canvas id="cCost"></canvas></div>
       </div>
+    </section>
+
+    <section class="pn" id="pFut" data-title="FUTURE DIAGNOSTIC // NEXT CHECK-UPS" data-opts="NEXT|ALL">
+      <div class="pc scroll" id="fut"></div>
     </section>
   </main>
   <div id="chat">
@@ -119,7 +115,7 @@
 <div id="modal"></div>
 
 <div id="tip" hidden></div>
-<script src="i18n-de.js"></script><script src="i18n.js"></script><script src="knowledge.js"></script><script src="knowledge-de.js"></script>
+<script src="i18n-de.js"></script><script src="i18n.js"></script><script src="knowledge.js"></script><script src="knowledge-de.js"></script><script src="knowledge-dx.js"></script>
 <script src="hv.js"></script>
 <script type="module" src="hv-avatar3d.js"></script>
 
