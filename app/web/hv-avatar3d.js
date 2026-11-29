@@ -24,7 +24,7 @@ if (R) {
   const rim = new THREE.DirectionalLight(0x4aa8ff, 3.2); rim.position.set(1.8, 1.4, -3); scene.add(rim);
   const fill = new THREE.DirectionalLight(0x8fb4ff, .7); fill.position.set(2.5, .5, 2); scene.add(fill);
 
-  const U = {uTime: {value: 0}, uSince: {value: 9}, uPer: {value: .8}, uHeart: {value: new THREE.Vector3(.023, 1.29, .025)}, uA: {value: 0}, uV: {value: 0}};
+  const U = {uTime: {value: 0}, uSince: {value: 9}, uPer: {value: .8}, uHeart: {value: new THREE.Vector3(.023, 1.29, .025)}, uA: {value: 0}, uV: {value: 0}, uFlow: {value: 0}};
 
   /* glass skin: fresnel rim + soft diffuse (real muscle + face shape) + slow scan band */
   const skinMat = new THREE.ShaderMaterial({
@@ -40,7 +40,7 @@ if (R) {
         vec3 c = uCol*(.26+.66*lam + head*.18*lam) + uRim*fr*1.3 + vec3(.65,.88,1.)*sp*(.45+head*.2) + uRim*band*.3;
         float a = clamp(.15 + head*.38 + .75*fr + band*.1 + sp*.25, 0., 1.);
         vec2 ep = vec2(abs(vP.x) - .0305, (vP.y - 1.5906) * 1.7);   // almond-shaped clear eye openings
-        float eye = (1. - smoothstep(.0072, .0098, length(ep))) * step(.05, vP.z);
+        float eye = 0.;
         gl_FragColor = vec4(c + uRim*eye*.15, a * (1. - eye*.85)); }`,
     transparent: true, depthWrite: false, side: THREE.FrontSide
   });
@@ -50,17 +50,27 @@ if (R) {
     sh.vertexShader = 'varying vec3 vOP;\n' + uniformsTxt + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (vtx || '') + '\n vOP = position;');
     sh.fragmentShader = 'varying vec3 vOP;\n' + uniformsTxt + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (frag || ''));
   }; return mat; };
-  const UNI = 'uniform float uTime; uniform float uSince; uniform float uPer; uniform vec3 uHeart; uniform float uA; uniform float uV;\n';
-  /* arteries: one pressure wave per beat running out from the heart + faint steady stream */
-  const artFrag = `float dd = distance(vOP, uHeart);
-     float front = uSince*.95;
-     float wave = exp(-pow((dd-front)/.055, 2.)) * exp(-dd*.9) * (1.-smoothstep(.5,1.,uSince/uPer));
-     float stream = smoothstep(.82,1.,fract(dd*13. - uTime*.75)) * .12;
-     totalEmissiveRadiance += vec3(1.,.1,.08)*(wave*1.25 + stream);`;
-  /* veins: no pulse, slow steady flow back to the heart */
+  const UNI = 'uniform float uTime; uniform float uSince; uniform float uPer; uniform vec3 uHeart; uniform float uA; uniform float uV; uniform float uFlow;\n';
+  /* arteries: a sharp pressure wave leaves the heart on every beat (steep front, long tail, small echo = dicrotic notch),
+     the vessel wall swells while the wave passes, and the blood dashes surge forward in the squeeze and slow down between beats */
+  const artWave = `float ph = mod(uSince - dd/3.2, uPer);
+     float w1 = smoothstep(0.,.02,ph)*exp(-ph/.10)*exp(-dd*.25);
+     float ph2 = mod(uSince - uPer*.3 - dd/2.6, uPer);
+     float w2 = smoothstep(0.,.02,ph2)*exp(-ph2/.08)*exp(-dd*.3)*.3;
+     float bol = 0.;
+     for (int k = 0; k < 3; k++) { float ts = uSince + float(k)*uPer; float df = 1.6*(1. - exp(-ts/1.0)); float wd = .06 + .09*df;
+       bol += exp(-pow((dd - df)/wd, 2.)) * exp(-ts*.4); }`;
+  const artVtx = `float dd = distance(position, uHeart);\n` + artWave + `\n transformed += normal*(w1 + w2)*.0022;`;
+  /* arteries: each heartbeat ejects a bolus of red blood from the heart (aorta) that moves outward, slows down, and fades into the capillaries of head, hands and feet; the thin fast pressure pulse rides ahead of it */
+  const artFrag = `float dd = distance(vOP, uHeart);\n` + artWave + `
+     float cap = smoothstep(1.0, 1.6, dd)*(.10 + .08*sin(uTime*1.7));
+     totalEmissiveRadiance += vec3(1.,.14,.09)*(bol*1.5 + (w1 + w2)*.45 + .05 + cap) + vec3(.35,.02,.03)*uV*exp(-dd*1.6)*.5;`;
+  /* veins: the blood delivered by the arteries returns, delayed, as slow blue packets that flow toward the heart, faster and brighter near the heart (vessels merge into the vena cava); right atrium squeeze gives a small surge */
   const venFrag = `float dd = distance(vOP, uHeart);
-     float stream = smoothstep(.78,1.,fract(dd*11. + uTime*.35));
-     totalEmissiveRadiance += vec3(.22,.45,1.)*stream*.22;`;
+     float vb = 0.;
+     for (int k = 0; k < 4; k++) { float tv = uSince + float(k)*uPer - 1.7; float on = step(0., tv); float dv = 1.6*exp(-max(tv,0.)/1.35); vb += on*exp(-pow((dd - dv)/(.10 + .05*dv), 2.))*exp(-max(tv,0.)*.25); }
+     float base = smoothstep(.72,1.,fract(dd*7. + uTime*.3))*(.05 + .22*exp(-dd*1.6));
+     totalEmissiveRadiance += vec3(.22,.45,1.)*(vb*.85 + base) + vec3(.22,.45,1.)*uA*exp(-dd*5.)*.5;`;
   /* heart: atria squeeze first, then ventricles squeeze + twist (geometry is centred on the heart) */
   const heartVtx = `float up = smoothstep(-.005,.035,transformed.y);
      float k = uA*up*.07 + uV*(1.-up)*.11;
@@ -76,7 +86,7 @@ if (R) {
     liver: std(0x7a1e18, {roughness: .4}), stomach: std(0xcf6250, {roughness: .45}),
     kidney: std(0x8a2228, {roughness: .45}), colon: std(0xc0584a, {roughness: .5}), smallint: std(0xd8696a, {roughness: .5}),
     mucosa: std(0xc8706a, {roughness: .5}), brain: std(0xd8a0ac, {roughness: .6, transparent: true, opacity: .8}),
-    arteries: inject(std(0xb3202b, {roughness: .4}), UNI, '', artFrag),
+    arteries: inject(std(0xb3202b, {roughness: .4}), UNI, artVtx, artFrag),
     veins: inject(std(0x3a58c4, {roughness: .45}), UNI, '', venFrag)
   };
   const ORDER = {bones: 1, lungs: 2, bronchi: 2, heart: 3, liver: 2, stomach: 2, kidney: 2, colon: 2, smallint: 2, mucosa: 2, brain: 2, arteries: 4, veins: 4, skin: 10};
@@ -88,7 +98,7 @@ if (R) {
   const pupM = new THREE.MeshBasicMaterial({color: 0x05080c});
   const hiM = new THREE.MeshBasicMaterial({color: 0xffffff});
   [-1, 1].forEach(sg => {
-    const eg = new THREE.Group(); eg.position.set(sg * .0305, 1.5906, .0632); body.add(eg);
+    const eg = new THREE.Group(); eg.position.set(sg * .0305, 1.5906, .0632);   /* eyes removed: group is not added to the body */
     const ball = new THREE.Mesh(new THREE.SphereGeometry(.0122, 40, 20, Math.PI / 2 - 1.0, 2.0, Math.PI / 2 - .48, .96), sclera); eg.add(ball);  // only the visible almond-shaped front
     const piv = new THREE.Group(); eg.add(piv);
     const lid = new THREE.Group(); piv.add(lid);
@@ -113,6 +123,13 @@ if (R) {
     blood: [-.235, 1.08, -.02], immune: [.27, .87, .02], legs: [.085, .5, .03]};
   const ORG = {lungs: 'lungs', liver: 'liver', stomach: 'stomach', kidney: 'kidney', metab: 'smallint', head: 'brain', uro: 'kidney'};
   let meshes = {}, heart = null, tint = {};
+  /* display quality: refresh-rate cap + model complexity (set in Settings > DISPLAY, stored in localStorage 'hvDisp') */
+  let capMs = 0, lastGate = 0, Q0 = {fps: 0, level: 3};
+  try { Object.assign(Q0, JSON.parse(localStorage.getItem('hvDisp') || '{}')); } catch (e) {}
+  const QL = {1: {r: .6, hide: ['mucosa', 'smallint', 'colon', 'bronchi', 'kidney']}, 2: {r: 1, hide: ['mucosa', 'bronchi']}, 3: {r: 1.5, hide: []}, 4: {r: 2, hide: []}};
+  HV3D.setQuality = q => { Q0 = Object.assign(Q0, q || {}); capMs = Q0.fps > 0 && Q0.fps < 60 ? 1000 / Q0.fps : 0; const L = QL[Q0.level] || QL[3];
+    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.r)); Object.keys(meshes).forEach(k => { meshes[k].visible = L.hide.indexOf(k) < 0; }); };
+  HV3D.setQuality({});
 
   new GLTFLoader().load('hv-body.glb', g => {
     g.scene.traverse(o => {
@@ -128,6 +145,7 @@ if (R) {
       heart = meshes.heart; const hc = new THREE.Vector3(); heart.geometry.computeBoundingBox(); heart.geometry.boundingBox.getCenter(hc);
       heart.geometry.translate(-hc.x, -hc.y, -hc.z); heart.position.add(hc); U.uHeart.value.copy(hc);
     }
+    HV3D.setQuality({});
     HV3D.ready = true; window.dispatchEvent(new Event('hv3d'));
   }, undefined, e => { HV3D.failed = true; console.warn('3D model failed', e); });
 
@@ -147,8 +165,9 @@ if (R) {
   }
   R.setAnimationLoop(() => {
     if (document.hidden || !HV3D.ready || !fit()) return;
+    if (capMs) { const n0 = performance.now(); if (n0 - lastGate < capMs - 2) return; lastGate = n0; }
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000), t = now / 1000; last = now;
-    fN++; fT += dt; if (fT >= .5) { HV3D.fps = Math.round(fN / fT); fN = 0; fT = 0; }
+    fN++; if (!fT) fT = now; if (now - fT >= 500) { HV3D.fps = Math.round(fN * 1000 / (now - fT)); fN = 0; fT = now; }
     const p = par();
     /* turn */
     if (p.hov && !wasHov) base = yaw - (p.mx - .5) * Math.PI * 1.3;
@@ -165,6 +184,7 @@ if (R) {
     U.uA.value = Math.exp(-Math.pow((b - .06) / .035, 2));
     U.uV.value = sm(.13, .23, b) * (1 - sm(.27, .52, b));
     U.uSince.value = (((b - .15) % 1 + 1) % 1) * per; U.uPer.value = per; U.uTime.value = t;
+    U.uFlow.value += dt * (.3 + 2.2 * U.uV.value);   // blood surges with every squeeze
     /* status glow on organs (soft) */
     for (const k in tint) { const m = meshes[k]; if (m) m.material.emissiveIntensity = .03 + .13 * Math.pow(.5 + .5 * Math.sin(t * 2.4), 2); }
     /* eyes look at the viewer (within limits) and blink now and then */
