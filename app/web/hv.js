@@ -1,7 +1,7 @@
-/* HealthView dashboard v1.5.0. All text from documents is inserted as text nodes only (never as HTML). */
+/* HealthView dashboard v1.5.1. All text from documents is inserted as text nodes only (never as HTML). */
 (function () {
 'use strict';
-var VERSION = 'v1.5.0';
+var VERSION = 'v1.5.1';
 var KB = window.HV_KB || {};
 var DEMO = false, TOKEN = null, D = null, TEXTS = null, SEL = null, lastAct = Date.now();
 var CAT = {lab: ['LAB RESULTS', '#ff9a3d'], imaging: ['IMAGING', '#7fdcff'], treatment: ['TREATMENT', '#8fe6b8'],
