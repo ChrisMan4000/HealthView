@@ -52,6 +52,10 @@
   <div id="scanBar" hidden><div id="scanFill"></div><span id="scanTxt"></span></div>
 
   <main id="grid">
+    <section class="pn" id="pBody" data-title="BIOMETRIC AVATAR // 3D BODY MAP" data-opts="ALL|ISSUES">
+      <div class="pc"><canvas id="cBody3d"></canvas><canvas id="cBody"></canvas></div>
+    </section>
+
     <section class="pn" id="pTime" data-title="HEALTH TIMELINE // ALL RECORDS" data-opts="EVENTS|HEAT">
       <div class="pc"><div id="laneKey"></div><canvas id="cTime"></canvas><div class="hint">WHEEL = ZOOM // DRAG = MOVE // CLICK = OPEN</div></div>
     </section>
@@ -76,10 +80,6 @@
 
     <section class="pn" id="pAct" data-title="ACTIVITY // APPLE HEALTH" data-opts="STEPS|CALENDAR|WEEKDAY|METRICS">
       <div class="pc"><canvas id="cAct"></canvas><div id="actNote" class="hint"></div></div>
-    </section>
-
-    <section class="pn" id="pBody" data-title="BIOMETRIC AVATAR // 3D BODY MAP" data-opts="ALL|ISSUES">
-      <div class="pc"><canvas id="cBody3d"></canvas><canvas id="cBody"></canvas></div>
     </section>
 
     <section class="pn" id="pAlert" data-title="ATTENTION // OUT OF RANGE" data-opts="LATEST|HISTORY">

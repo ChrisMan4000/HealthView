@@ -118,6 +118,49 @@ def _set(**kw):
         ST.update(kw)
 
 
+def _lms_keys():
+    """Models as `lms ls` knows them: [{key, name, chat}]. The key is what `lms load` needs;
+    it can differ from the id the REST API shows (that was the "model key not found" error)."""
+    out = []
+    try:
+        r = _run(['ls', '--json'], 30)
+        for m in json.loads(r.stdout or '[]'):
+            t = (m.get('type') or 'llm').lower()
+            k = m.get('modelKey') or m.get('path') or m.get('identifier')
+            if k:
+                out.append({'key': k, 'name': (m.get('displayName') or '') , 'chat': t in ('llm', 'vlm')})
+    except Exception:
+        pass
+    return out
+
+
+def _keys_for(api_id, keys):
+    """All `lms load` keys that may belong to an API model id (exact first, then close matches)."""
+    i = (api_id or '').lower()
+    ex = [k['key'] for k in keys if k['key'].lower() == i]
+    nr = [k['key'] for k in keys if k['key'].lower() != i and i and (i in k['key'].lower() or k['key'].lower().split('/')[-1] == i
+                                                                  or (k['name'] and k['name'].lower() == i))]
+    return ex + nr
+
+
+def _try_load(api_id, keys):
+    """Try the id, then matching `lms ls` keys. Returns the loaded model id or None."""
+    tried = []
+    for k in [api_id] + _keys_for(api_id, keys):
+        if k in tried:
+            continue
+        tried.append(k)
+        r = _run(['load', k, '-y'], 600)
+        cur = loaded_model(_models())
+        if cur:
+            ST['we_model'] = cur['id']
+            return cur['id']
+        if r.returncode == 0:
+            ST['we_model'] = k
+            return api_id
+    return None
+
+
 def _worker():
     try:
         _set(state='starting', msg='STARTING LM STUDIO SERVER...')
@@ -129,17 +172,28 @@ def _worker():
                 time.sleep(1)
             if not server_up():
                 raise RuntimeError('LM Studio server did not start. %s' % (r.stderr or r.stdout or '')[:200])
-        m = pick_model(_models())
-        if not m:
+        models = _models()
+        m = pick_model(models)
+        if m and m.get('state') == 'loaded':      # a model is already loaded in LM Studio: just use it
+            _set(state='ready', msg='READY // %s' % m['id'], model=m['id'])
+            return
+        keys = _lms_keys()
+        # candidates: picked model first, then every other chat model (API list, then `lms ls` list)
+        cand = [m['id']] if m else []
+        cand += [x['id'] for x in models if _is_chat(x) and x['id'] not in cand]
+        known = set(cand) | {k for c in cand for k in _keys_for(c, keys)}
+        cand += [k['key'] for k in keys if k['chat'] and k['key'] not in known]
+        if not cand:
             raise RuntimeError('No chat model found in LM Studio. Download one there first (for example Gemma 4).')
-        if m.get('state') != 'loaded':
-            _set(msg='LOADING %s (CAN TAKE A MINUTE)...' % m['id'].upper())
-            r = _run(['load', m['id'], '-y'], 600)
-            ST['we_model'] = m['id']
-            m2 = [x for x in _models() if x.get('id') == m['id']]
-            if r.returncode != 0 and not (m2 and m2[0].get('state') == 'loaded'):
-                raise RuntimeError('Could not load %s. %s' % (m['id'], (r.stderr or r.stdout or '')[-200:]))
-        _set(state='ready', msg='READY // %s' % m['id'], model=m['id'])
+        errs = []
+        for c in cand[:6]:
+            _set(msg='LOADING %s (CAN TAKE A MINUTE)...' % c.upper())
+            got = _try_load(c, keys)
+            if got:
+                _set(state='ready', msg='READY // %s' % got, model=got)
+                return
+            errs.append(c)
+        raise RuntimeError('Could not load any model (%s). Load one in LM Studio, then click again.' % ', '.join(errs)[:200])
     except Exception as e:  # shown in the chat box
         _set(state='error', msg=str(e)[:300])
 

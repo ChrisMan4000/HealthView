@@ -61,8 +61,8 @@ a{color:var(--c2)}
 /* grid: 16:9 = 5 rows (page scrolls), ultrawide = 3 rows with the body map in the middle */
 #grid{flex:1 0 auto;min-height:2700px;display:grid;gap:22px;padding:20px 14px 8px;
   grid-template-columns:repeat(24,minmax(0,1fr));
-  grid-template-rows:minmax(150px,150fr) minmax(500px,520fr) minmax(860px,880fr) minmax(440px,470fr) minmax(570px,590fr);
-  grid-template-areas:"time time time time time time time time time time time time time time time time time time time time time time time time" "core core core core core core core core lab lab lab lab lab lab lab lab lab arch arch arch arch arch arch arch" "act act act act act act act act body body body body body body body body alert alert alert alert alert alert alert alert" "diag diag diag diag diag diag diag diag diag diag prov prov prov prov prov prov prov prov prov prov prov prov prov prov" "fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut"}
+  grid-template-rows:minmax(860px,880fr) minmax(150px,150fr) minmax(500px,520fr) minmax(440px,470fr) minmax(570px,590fr);
+  grid-template-areas:"act act act act act act act act body body body body body body body body alert alert alert alert alert alert alert alert" "time time time time time time time time time time time time time time time time time time time time time time time time" "core core core core core core core core lab lab lab lab lab lab lab lab lab arch arch arch arch arch arch arch" "diag diag diag diag diag diag diag diag diag diag prov prov prov prov prov prov prov prov prov prov prov prov prov prov" "fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut"}
 @media (min-aspect-ratio:21/9){#app{overflow:hidden}#grid{flex:1;min-height:0;grid-template-columns:1fr 1.6fr 1.45fr 1.3fr 1.3fr;grid-template-rows:.8fr .5fr 1fr .35fr .8fr auto;
   grid-template-areas:"time time body diag alert" "core lab body diag alert" "core lab body diag fut" "arch lab body prov fut" "arch act body prov fut" "arch act chat prov fut"}
   #grid #chat{grid-area:chat;position:static;width:auto;margin:0;align-self:end;min-width:0}
@@ -239,8 +239,8 @@ button,.ib{touch-action:manipulation}
   #topStats{flex-wrap:wrap;gap:6px 16px;white-space:normal;padding:6px 6px 0}
   #grid{min-height:0;flex:none;gap:18px;padding:14px 4px 8px;
     grid-template-columns:1fr 1fr;
-    grid-template-rows:200px 360px 800px 340px 470px 420px 420px 720px 640px;
-    grid-template-areas:"time time" "core arch" "lab lab" "act act" "body body" "alert diag" "alert diag" "prov prov" "fut fut";
+    grid-template-rows:470px 200px 360px 800px 340px 420px 420px 720px 640px;
+    grid-template-areas:"body body" "time time" "core arch" "lab lab" "act act" "alert diag" "alert diag" "prov prov" "fut fut";
     grid-auto-rows:380px}
   #pLab{height:800px}
   .fwrap,#pProv .fwrap{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
@@ -250,8 +250,8 @@ button,.ib{touch-action:manipulation}
 }
 @media (max-width:700px){
   #grid{grid-template-columns:1fr;
-    grid-template-rows:200px 360px 820px 300px 340px 480px 420px 380px 800px 700px;
-    grid-template-areas:"time" "core" "lab" "arch" "act" "body" "alert" "diag" "prov" "fut";
+    grid-template-rows:480px 200px 360px 820px 300px 340px 420px 380px 800px 700px;
+    grid-template-areas:"body" "time" "core" "lab" "arch" "act" "alert" "diag" "prov" "fut";
     grid-auto-rows:auto}
   #pLab{height:820px}
   #hTitle{height:92px}
@@ -513,3 +513,7 @@ button,.ib{touch-action:manipulation}
 #fut .dc .ci{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fut .ft .tb2,#fut .ft .tb2{flex-direction:row;flex-wrap:wrap;min-width:0;gap:4px}
 #fut .ft .tb2 .fbtn{padding:3px 8px}
+
+/* avatar box = first box: middle of the top row (3 columns), first on 2 columns and on single column */
+@media (min-width:1101px){#grid.flow #pBody{grid-column:2;grid-row:1 / span 2}}
+@media (max-width:1100px){#grid.flow #pBody{grid-column:1/-1;grid-row:auto}}
