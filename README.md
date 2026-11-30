@@ -116,6 +116,12 @@ More in [PRIVACY.md](PRIVACY.md).
 
 Windows **Settings > Apps > HealthView > Uninstall**. This removes the program, its Python environment and its scan cache. **Your health files are never touched.**
 
+## 🧪 Code quality
+
+<img src="docs/images/desloppify-scorecard.png" alt="desloppify scorecard" width="560">
+
+HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desloppify), an open-source tool that scans a code base for dead code, duplication, unclear names, weak error handling and other quality problems, and gives it a score from 0 to 100. The strict score of this project went from **23.6 to 79.6** (review of 30 November 2026). It comes with 269 automated tests and a clean `mypy` check. The score is a rough guide to code quality, not a promise that the software has no bugs.
+
 ## 📜 License and thanks
 
 - Code: **MIT**.

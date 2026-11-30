@@ -9,5 +9,6 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -r requirements.txt
-      - run: python -m py_compile app/scan.py app/server.py app/markers.py app/demo.py
+      - run: python -m py_compile app/scan.py app/hvscan/*.py app/hvserver/*.py app/server.py app/demo.py
+      - run: python -m unittest discover -s tests
       - run: python tests/smoke_test.py
