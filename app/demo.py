@@ -1,9 +1,12 @@
 """HealthView demo patient: a random, completely invented person with realistic files.
 
 build(dest, seed=None) writes lab reports, doctor letters, invoices and an Apple Health export
-into <dest> and returns {'name', 'sex', 'dob', 'root'}. Everything is made up, fresh on every call.
+into <dest> and returns {'name', 'sex', 'dob', 'root', 'weight_kg'}. Everything is made up. The person is
+random on every call unless a seed is given: the same seed gives the same person.
 Needs: reportlab (listed in requirements.txt).
 """
+from __future__ import annotations
+from typing import Any
 import datetime as dt
 import io
 import random
@@ -65,16 +68,17 @@ INVOICES = [
 ]
 
 
-def _num(v, d):
+def _num(v: float, d: int) -> str:
     return ('%.*f' % (d, v)).replace('.', ',')
 
 
-def _pick(x, f):
+def _pick(x: Any, f: bool) -> Any:
     return x[1 if f else 0] if isinstance(x, tuple) else x
 
 
-def _lab_series(rnd, female, n):
-    """-> {marker index: [values per visit]}; a few markers are pushed out of range on purpose"""
+def _lab_series(rnd: random.Random, female: bool, n: int) -> tuple[list[Any], dict[int, list[float]]]:
+    """-> (markers, series): the marker list used (PSA only for men) and {marker index: [one value per visit]}.
+    A few markers are pushed out of range on purpose."""
     # markers that may be pushed out of range: random 2-5 from a broad set (never the ones that are often abnormal in real people's files)
     allm0 = list(MARKERS) + ([] if female else [PSA])
     skip = {'Vitamin D (25-OH)', 'Hämatokrit', 'Eisen', 'Ferritin', 'Vitamin B12', 'Triglyceride'}
@@ -101,14 +105,14 @@ def _lab_series(rnd, female, n):
     return allm, out
 
 
-def _pdf(path, story):
+def _pdf(path: Path, story: list[Any]) -> None:
     from reportlab.lib.pagesizes import A4
     from reportlab.platypus import SimpleDocTemplate
     path.parent.mkdir(parents=True, exist_ok=True)
     SimpleDocTemplate(str(path), pagesize=A4).build(story)
 
 
-def _lab_pdf(path, who, day, rows):
+def _lab_pdf(path: Path, who: str, day: dt.date, rows: list[list[Any]]) -> None:
     from reportlab.lib import colors
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
@@ -120,7 +124,7 @@ def _lab_pdf(path, who, day, rows):
                 Spacer(1, 12), tb])
 
 
-def _text_pdf(path, title, lines):
+def _text_pdf(path: Path, title: str, lines: list[str]) -> None:
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.platypus import Paragraph, Spacer
     ss = getSampleStyleSheet()
@@ -130,7 +134,7 @@ def _text_pdf(path, title, lines):
     _pdf(path, story)
 
 
-def _apple_xml(rnd, female, dob, h_m, w0, days, today):
+def _apple_xml(rnd: random.Random, female: bool, dob: dt.date, h_m: float, w0: float, days: int, today: dt.date) -> bytes:
     R = []
     add = lambda t, u, d, hh, v: R.append(  # noqa: E731
         '<Record type="HKQuantityTypeIdentifier%s" sourceName="iPhone" unit="%s" startDate="%s %02d:%02d:00 +0100" '
@@ -176,7 +180,9 @@ def _apple_xml(rnd, female, dob, h_m, w0, days, today):
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<HealthData locale="de_DE">\n' + me + '\n' + '\n'.join(R) + '\n</HealthData>\n').encode('utf-8')
 
 
-def build(dest, seed=None):
+def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
+    """Write the demo files into dest. Random person unless seed is given (same seed, same person).
+    Returns {'name', 'sex', 'dob', 'root', 'weight_kg'}."""
     rnd = random.Random(seed)
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)

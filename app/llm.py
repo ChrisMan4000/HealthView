@@ -1,4 +1,4 @@
-"""HealthView chat helper: talks to a LOCAL LM Studio server (127.0.0.1:1234 only).
+"""HealthView chat helper: talks to a LOCAL LM Studio server (127.0.0.1 only; port 1234 unless HV_LMS_PORT says otherwise).
 
 - start(): on first click of the chat box. Starts the LM Studio server if needed
   and loads a model (the one you chose in LM Studio, else a Gemma 4). Runs in a background thread; status() shows progress.
@@ -6,6 +6,10 @@
 - stop(): called when HealthView exits. Only undoes what HealthView started itself.
 Nothing here ever talks to a non-local host.
 """
+from __future__ import annotations
+from typing import Any, Callable
+import http.client
+import logging
 import json
 import os
 import shutil
@@ -13,23 +17,32 @@ import subprocess
 import threading
 import time
 import urllib.request
+
+from hvscan.common import log_failure
 from datetime import date
 from pathlib import Path
+log = logging.getLogger('healthview.llm')
 
-BASE = 'http://127.0.0.1:%s' % os.environ.get('HV_LMS_PORT', '1234')
-WANT = (os.environ.get('HV_LLM_MODEL') or '').strip()
-PREF = (os.environ.get('HV_LLM_PREF') or '26b').lower()   # preferred size tag when several gemma4 exist
-NOWIN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
-ST = {'state': 'idle', 'msg': '', 'model': None, 'we_server': False, 'we_model': None}
-_LOCK = threading.Lock()
+# What a call to LM Studio / the `lms` tool can plausibly raise: network and OS errors (URLError, timeouts, missing tool),
+# a dropped HTTP connection, a reply that is not JSON, a hung or failing subprocess.
+_CALL_ERRORS = (OSError, ValueError, http.client.HTTPException, subprocess.SubprocessError)
+# ... and a JSON reply of an unexpected shape (missing key, list instead of dict, ...).
+_SHAPE_ERRORS = (KeyError, TypeError, AttributeError)
+
+LM_STUDIO_URL = 'http://127.0.0.1:%s' % os.environ.get('HV_LMS_PORT', '1234')
+REQUESTED_MODEL = (os.environ.get('HV_LLM_MODEL') or '').strip()
+PREFERRED_SIZE_TAG = (os.environ.get('HV_LLM_PREF') or '26b').lower()   # preferred size tag when several gemma4 exist
+NO_CONSOLE_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+HELPER_STATE: dict[str, Any] = {'state': 'idle', 'msg': '', 'model': None, 'we_server': False, 'we_model': None}
+_STATE_LOCK = threading.Lock()   # guards every read and write of HELPER_STATE (worker thread, HTTP threads)
 
 
-def _get(path, timeout=4):
-    with urllib.request.urlopen(BASE + path, timeout=timeout) as r:
+def _get(path: str, timeout: float = 4) -> dict[str, Any]:
+    with urllib.request.urlopen(LM_STUDIO_URL + path, timeout=timeout) as r:
         return json.loads(r.read().decode('utf-8'))
 
 
-def find_lms():
+def find_lms() -> str | None:
     p = os.environ.get('HV_LMS')
     if p and Path(p).is_file():
         return p
@@ -43,54 +56,57 @@ def find_lms():
     return None
 
 
-def _run(args, timeout):
+def _run(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
     lms = find_lms()
     if not lms:
         raise RuntimeError('LM Studio command line tool "lms" not found. Open LM Studio once, then try again.')
     return subprocess.run([lms] + args, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
-                          creationflags=NOWIN, stdin=subprocess.DEVNULL)
+                          creationflags=NO_CONSOLE_WINDOW, stdin=subprocess.DEVNULL)
 
 
-def server_up():
+def server_up() -> bool:
     try:
         _get('/v1/models', 2)
         return True
-    except Exception:
+    except _CALL_ERRORS as _err:
+        log_failure('server_up', _err, logger=log)
         return False
 
 
-def _models():
+def _models() -> list[dict[str, Any]]:
     try:
         return _get('/api/v0/models', 6).get('data') or []
-    except Exception:
+    except (*_CALL_ERRORS, *_SHAPE_ERRORS) as _err:
+        log_failure('_models', _err, logger=log)
         try:
             return [{'id': m['id'], 'state': 'unknown', 'type': 'llm'} for m in _get('/v1/models', 4).get('data') or []]
-        except Exception:
+        except (*_CALL_ERRORS, *_SHAPE_ERRORS) as _err:
+            log_failure('_models', _err, logger=log)
             return []
 
 
-def _is_gemma(m):
+def _is_gemma(m: dict[str, Any]) -> bool:
     i = (m.get('id') or '').lower()
     return m.get('type', 'llm') in ('llm', 'vlm') and ('gemma-4' in i or 'gemma4' in i or m.get('arch') == 'gemma4')
 
 
-def _is_chat(m):
+def _is_chat(m: dict[str, Any]) -> bool:
     return m.get('type', 'llm') in ('llm', 'vlm')
 
 
-def loaded_model(models):
+def loaded_model(models: list[dict[str, Any]]) -> dict[str, Any] | None:
     for m in models:
         if _is_chat(m) and m.get('state') == 'loaded':
             return m
     return None
 
 
-def pick_model(models):
+def pick_model(models: list[dict[str, Any]]) -> dict[str, Any] | None:
     """HV_LLM_MODEL if set, else the model you have loaded in LM Studio (any model),
     else a Gemma 4 (preferred size), else the first chat model LM Studio has."""
     chat = [m for m in models if _is_chat(m)]
-    if WANT:
-        w = [m for m in models if m.get('id') == WANT]
+    if REQUESTED_MODEL:
+        w = [m for m in models if m.get('id') == REQUESTED_MODEL]
         if w:
             return w[0]
     m = loaded_model(models)
@@ -98,27 +114,45 @@ def pick_model(models):
         return m
     g = [m for m in chat if _is_gemma(m)]
     for m in g:
-        if PREF in m['id'].lower():
+        if PREFERRED_SIZE_TAG in m['id'].lower():
             return m
     if g:
         return g[0]
     return chat[0] if chat else None
 
 
-def status():
-    with _LOCK:
-        s = dict(ST)
+def _snapshot() -> dict[str, Any]:
+    with _STATE_LOCK:
+        return dict(HELPER_STATE)
+
+
+def _state_get(key: str) -> Any:
+    with _STATE_LOCK:
+        return HELPER_STATE.get(key)
+
+
+def _claim_start() -> str | None:
+    """Atomically move idle -> starting. Returns the current state when a start is already under way, else None."""
+    with _STATE_LOCK:
+        if HELPER_STATE['state'] in ('starting', 'ready'):
+            return str(HELPER_STATE['state'])
+        HELPER_STATE['state'] = 'starting'
+    return None
+
+
+def status() -> dict[str, Any]:
+    s = _snapshot()
     s.pop('we_server', None)
     s.pop('we_model', None)
     return s
 
 
-def _set(**kw):
-    with _LOCK:
-        ST.update(kw)
+def _state_update(**kw: Any) -> None:
+    with _STATE_LOCK:
+        HELPER_STATE.update(kw)
 
 
-def _lms_keys():
+def _lms_keys() -> list[dict[str, Any]]:
     """Models as `lms ls` knows them: [{key, name, chat}]. The key is what `lms load` needs;
     it can differ from the id the REST API shows (that was the "model key not found" error)."""
     out = []
@@ -129,12 +163,12 @@ def _lms_keys():
             k = m.get('modelKey') or m.get('path') or m.get('identifier')
             if k:
                 out.append({'key': k, 'name': (m.get('displayName') or '') , 'chat': t in ('llm', 'vlm')})
-    except Exception:
-        pass
+    except (RuntimeError, *_CALL_ERRORS, *_SHAPE_ERRORS) as _err:      # RuntimeError: `lms` not found
+        log_failure('_lms_keys', _err, logger=log)
     return out
 
 
-def _keys_for(api_id, keys):
+def _keys_for(api_id: str | None, keys: list[dict[str, Any]]) -> list[str]:
     """All `lms load` keys that may belong to an API model id (exact first, then close matches)."""
     i = (api_id or '').lower()
     ex = [k['key'] for k in keys if k['key'].lower() == i]
@@ -143,7 +177,7 @@ def _keys_for(api_id, keys):
     return ex + nr
 
 
-def _try_load(api_id, keys):
+def _try_load(api_id: str, keys: list[dict[str, Any]]) -> str | None:
     """Try the id, then matching `lms ls` keys. Returns the loaded model id or None."""
     tried = []
     for k in [api_id] + _keys_for(api_id, keys):
@@ -153,20 +187,21 @@ def _try_load(api_id, keys):
         r = _run(['load', k, '-y'], 600)
         cur = loaded_model(_models())
         if cur:
-            ST['we_model'] = cur['id']
+            _state_update(we_model=cur['id'])
             return cur['id']
         if r.returncode == 0:
-            ST['we_model'] = k
+            _state_update(we_model=k)
             return api_id
     return None
 
 
-def _worker():
+def _worker() -> None:
     try:
-        _set(state='starting', msg='STARTING LM STUDIO SERVER...')
+        _state_update(state='starting', msg='STARTING LM STUDIO SERVER...')
         if not server_up():
             r = _run(['server', 'start'], 90)
-            ST['we_server'] = True
+            if r.returncode == 0:       # only a start that worked is ours to stop; a failed one may have left someone else's server
+                _state_update(we_server=True)
             t0 = time.time()
             while not server_up() and time.time() - t0 < 60:
                 time.sleep(1)
@@ -175,7 +210,7 @@ def _worker():
         models = _models()
         m = pick_model(models)
         if m and m.get('state') == 'loaded':      # a model is already loaded in LM Studio: just use it
-            _set(state='ready', msg='READY // %s' % m['id'], model=m['id'])
+            _state_update(state='ready', msg='READY // %s' % m['id'], model=m['id'])
             return
         keys = _lms_keys()
         # candidates: picked model first, then every other chat model (API list, then `lms ls` list)
@@ -187,53 +222,62 @@ def _worker():
             raise RuntimeError('No chat model found in LM Studio. Download one there first (for example Gemma 4).')
         errs = []
         for c in cand[:6]:
-            _set(msg='LOADING %s (CAN TAKE A MINUTE)...' % c.upper())
+            _state_update(msg='LOADING %s (CAN TAKE A MINUTE)...' % c.upper())
             got = _try_load(c, keys)
             if got:
-                _set(state='ready', msg='READY // %s' % got, model=got)
+                _state_update(state='ready', msg='READY // %s' % got, model=got)
                 return
             errs.append(c)
         raise RuntimeError('Could not load any model (%s). Load one in LM Studio, then click again.' % ', '.join(errs)[:200])
-    except Exception as e:  # shown in the chat box
-        _set(state='error', msg=str(e)[:300])
+    except Exception as e:  # noqa: BLE001 - intentionally broad: this is a thread's top level; whatever went wrong is shown in the chat box
+        log_failure('worker', e, logger=log)
+        _state_update(state='error', msg=str(e)[:300])
 
 
-def start():
-    with _LOCK:
-        if ST['state'] in ('starting', 'ready'):
-            return ST['state']
-        ST['state'] = 'starting'
+def start() -> str:
+    busy = _claim_start()
+    if busy:
+        return busy
     threading.Thread(target=_worker, daemon=True).start()
     return 'starting'
 
 
-def stop():
+def stop() -> None:
     """Undo only what HealthView itself started (model it loaded, server it started)."""
-    try:
-        if ST.get('we_model'):
-            _run(['unload', ST['we_model']], 60)
-        if ST.get('we_server'):
+    we_model, we_server = _state_get('we_model'), _state_get('we_server')
+    _state_update(we_model=None, we_server=False)      # what was ours is undone below; a later stop() must not repeat it
+    if we_model:
+        try:
+            _run(['unload', we_model], 60)
+        except (RuntimeError, *_CALL_ERRORS) as _err:      # a failed unload must not keep the server running
+            log_failure('stop (unload model)', _err, logger=log)
+    if we_server:
+        try:
             _run(['server', 'stop'], 60)
-    except Exception:
-        pass
+        except (RuntimeError, *_CALL_ERRORS) as _err:
+            log_failure('stop (server)', _err, logger=log)
 
 
 # ---------------------------------------------------------------- context ---
 
-def _age(dob):
+def _age(dob: str) -> int | None:
     try:
         y, m, d = [int(x) for x in dob.split('-')]
         t = date.today()
         return t.year - y - ((t.month, t.day) < (m, d))
-    except Exception:
+    except (ValueError, TypeError, AttributeError) as _err:      # not 'Y-M-D', or not a string
+        log_failure('_age', _err, logger=log)
         return None
 
 
-def build_context(data_json_path, max_chars=9000):
+def assemble_chat_context(data_json_path: str | Path, max_chars: int = 9000) -> str:
     try:
         d = json.loads(Path(data_json_path).read_text(encoding='utf-8'))
-    except Exception:
+    except FileNotFoundError:
         return 'No health data scanned yet.'
+    except (OSError, ValueError) as err:
+        log.warning('cannot read %s: %s: %s', data_json_path, type(err).__name__, err)
+        return 'The health data file is damaged or unreadable. Run a new scan.'
     L = []
     p = d.get('person') or {}
     bits = [b for b in (p.get('sex'), ('age %s' % _age(p['dob'])) if p.get('dob') else '',
@@ -241,7 +285,7 @@ def build_context(data_json_path, max_chars=9000):
                         ('weight %s kg (%s)' % (p['weight'][1], p['weight'][0])) if p.get('weight') else '',
                         ('blood group %s' % p['blood']) if p.get('blood') else '') if b]
     L.append('PATIENT: ' + (', '.join(bits) or 'unknown'))
-    by = {}
+    by: dict[str, list[Any]] = {}
     for l in d.get('labs') or []:
         by.setdefault(l['key'], []).append(l)
     L.append('LAB VALUES (latest first; ref = reference range; flag H/L = outside range):')
@@ -292,27 +336,40 @@ SYSTEM = ('You are the assistant inside HealthView, a private health dashboard t
           'If the data does not contain the answer, say so. Never invent values or dates.\n\n=== PATIENT DATA ===\n')
 
 
-def stream_chat(data_json_path, messages, write):
-    """write(str) is called with answer text pieces. Raises on LM Studio errors."""
-    model = ST.get('model')
+def stream_chat(data_json_path: str | Path, messages: list[dict[str, str]], write: Callable[[str], None]) -> None:
+    """Stream the model's answer: write(str) is called with each text piece.
+
+    `messages` is the chat so far, [{'role': 'user' | 'assistant', 'content': str}, ...]. Only the last 12 are used and
+    anything that is not such a dict is skipped (the list comes from the browser).
+
+    Raises:
+        RuntimeError: no model is ready yet.
+        urllib.error.URLError / OSError: LM Studio is unreachable, refuses the request or drops the stream.
+        TimeoutError: no answer within 10 minutes.
+    Whatever `write` raises (e.g. BrokenPipeError when the browser went away) is passed on unchanged."""
+    model = _state_get('model')
     if not model:
         raise RuntimeError('Model not ready yet.')
-    if not WANT:   # you switched the model in LM Studio: follow it
+    if not REQUESTED_MODEL:   # you switched the model in LM Studio: follow it
         try:
             cur = loaded_model(_models())
             if cur and cur.get('id') != model:
                 model = cur['id']
-                _set(model=model, msg='READY // %s' % model)
-        except Exception:
-            pass
-    msgs = [{'role': 'system', 'content': SYSTEM + build_context(data_json_path)}]
-    for m in (messages or [])[-12:]:
+                _state_update(model=model, msg='READY // %s' % model)
+        except _SHAPE_ERRORS as _err:      # _models() already swallows the call errors
+            log_failure('stream_chat', _err, logger=log)
+    msgs = [{'role': 'system', 'content': SYSTEM + assemble_chat_context(data_json_path)}]
+    if not isinstance(messages, list):   # comes from the browser: never trust its shape
+        messages = []
+    for m in messages[-12:]:
+        if not isinstance(m, dict):
+            continue
         r = m.get('role')
         c = str(m.get('content') or '')[:3000]
         if r in ('user', 'assistant') and c:
             msgs.append({'role': r, 'content': c})
     body = json.dumps({'model': model, 'messages': msgs, 'stream': True, 'temperature': 0.3, 'max_tokens': 1500}).encode()
-    req = urllib.request.Request(BASE + '/v1/chat/completions', data=body, headers={'Content-Type': 'application/json'})
+    req = urllib.request.Request(LM_STUDIO_URL + '/v1/chat/completions', data=body, headers={'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=600) as r:
         for raw in r:
             line = raw.decode('utf-8', 'replace').strip()
@@ -323,7 +380,8 @@ def stream_chat(data_json_path, messages, write):
                 break
             try:
                 ch = json.loads(pl)['choices'][0]['delta'].get('content')
-            except Exception:
+            except (ValueError, KeyError, IndexError, TypeError, AttributeError) as _err:
+                log.debug('stream_chat: skipped odd chunk: %s', _err)
                 continue
             if ch:
                 write(ch)

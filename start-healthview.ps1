@@ -14,13 +14,13 @@ if (-not (Test-Path $Py)) {
 function Test-Stale {
     try {
         $r = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 -Uri ($Url + 'api/hello')).Content | ConvertFrom-Json
-        if (-not $r.started) { return $true }
+        if (-not $r.server_started) { return $true }
         $new = (Get-ChildItem $App -Recurse -File -Include *.py,*.js,*.css,*.html -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '__pycache__' } | Measure-Object -Property LastWriteTimeUtc -Maximum).Maximum
-        return ($new -gt [DateTimeOffset]::FromUnixTimeSeconds([int64]$r.started).UtcDateTime)
+        return ($new -gt [DateTimeOffset]::FromUnixTimeSeconds([int64]$r.server_started).UtcDateTime)
     } catch { return $false }
 }
 if ((Test-HV) -and (Test-Stale)) { foreach ($x in (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) { Stop-Process -Id $x.OwningProcess -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 800 }
-if (Test-HV) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Uri ($Url + 'api/kick') | Out-Null } catch {} }
+if (Test-HV) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 -Method Post -Body '{}' -ContentType 'application/json' -Headers @{ 'X-HV-Kick' = (Get-Content (Join-Path $env:TEMP 'healthview-kick-token.txt') -Raw).Trim() } -Uri ($Url + 'api/kick') | Out-Null } catch {} }
 else {
     Start-Process -FilePath $Py -ArgumentList ('"' + (Join-Path $HV 'app\server.py') + '"') -WorkingDirectory (Join-Path $HV 'app') -WindowStyle Hidden -RedirectStandardError $Log
     $ok = $false; for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 300; if (Test-HV) { $ok = $true; break } }
