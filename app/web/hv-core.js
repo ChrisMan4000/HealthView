@@ -1,6 +1,6 @@
 /* HealthView dashboard - state, constants, helpers, background, HUD box. Part 1 of 7: load order is set in index.html. */
 'use strict';
-var VERSION = 'v1.5.5';
+var VERSION = 'v1.6.0';
 var KB = window.HV_KB || {};
 var DEMO = false, TOKEN = null, D = null, TEXTS = null, SEL = null, lastAct = Date.now();
 var CAT = {lab: ['LAB RESULTS', '#ff9a3d'], imaging: ['IMAGING', '#7fdcff'], treatment: ['TREATMENT', '#8fe6b8'],
