@@ -2,10 +2,16 @@
 (function () {
   'use strict';
   var KEY = 'hv_lang';
+  /* start language: what the user last picked here, else the language chosen in the setup (hv-lang.js), else the browser */
+  function fallback() {
+    var w = (window.HV_LANG_DEFAULT || '').toLowerCase();
+    if (w === 'de' || w === 'en') return w;
+    return (navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+  }
   var lang = 'en';
   try {
-    lang = localStorage.getItem(KEY) || ((navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en');
-  } catch (e) { lang = (navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en'; }
+    lang = localStorage.getItem(KEY) || fallback();
+  } catch (e) { lang = fallback(); }
 
   var DE = window.HV_DE || {}, RX = window.HV_DE_RX || [];
   var lower = {}, keys = [];

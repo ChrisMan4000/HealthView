@@ -1,9 +1,12 @@
 # HealthView installer step (run by the setup wizard, or by hand from a Git clone).
 #   powershell -ExecutionPolicy Bypass -File install-healthview.ps1 -HealthFolder "D:\Gesundheit"        (several folders: "D:\A|E:\B")
-# 1) uv   2) Python 3.12 environment (.venv)   3) packages   4) healthview-config.json   5) shortcuts
+# -Lang de|en      starts the dashboard in that language (the DE/EN button in the dashboard still wins afterwards)
+# -JarvisHud <dir> the static folder of a J.A.R.V.I.S. (OpenJarvis) install: a HealthView button is added to its HUD
+# 1) uv   2) Python 3.12 environment (.venv)   3) packages   4) healthview-config.json + language   5) shortcuts (+ J.A.R.V.I.S. HUD)
 # With -FromWizard -StatusFile <file> it writes "STEP n|text" lines that the wizard shows (5 steps). It never opens message boxes then:
 # on error it writes "FAIL|reason", exits with code 1, and the wizard's last page shows the log path.
-param([string]$HealthFolder = '', [switch]$FromWizard, [switch]$NoShortcut, [string]$StatusFile = '')
+param([string]$HealthFolder = '', [switch]$FromWizard, [switch]$NoShortcut, [string]$StatusFile = '',
+      [ValidateSet('', 'de', 'en')][string]$Lang = '', [string]$JarvisHud = '')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $HV = $PSScriptRoot
@@ -39,6 +42,49 @@ function Find-SystemPython {
         } catch {}
     }
     return $null
+}
+
+# Adds (or refreshes) a HealthView button in the J.A.R.V.I.S. HUD. Only hud-local.js is touched, between two markers,
+# so running the setup again replaces the old block instead of adding a second one. The old file is kept as .bak-healthview.
+function Add-JarvisHudLink([string]$StaticDir) {
+    if (-not (Test-Path (Join-Path $StaticDir 'hud.html'))) { return $false }
+    $file = Join-Path $StaticDir 'hud-local.js'
+    $begin = '/* --- HealthView link: added by the HealthView installer --- */'
+    $end = '/* --- end HealthView link --- */'
+    $keep = ''
+    if (Test-Path $file) {
+        Copy-Item -LiteralPath $file -Destination ($file + '.bak-healthview') -Force
+        $keep = Get-Content -LiteralPath $file -Raw -Encoding UTF8
+        $i = $keep.IndexOf($begin); $j = $keep.IndexOf($end)
+        if ($i -ge 0 -and $j -gt $i) { $keep = $keep.Remove($i, $j - $i + $end.Length) }
+        $keep = $keep.TrimEnd() + "`r`n"
+    }
+    $block = @'
+/* --- HealthView link: added by the HealthView installer --- */
+/* Orange plus button, left of the home button: opens the HealthView dashboard in a new tab.
+   HealthView must be running (desktop icon) - the button only opens its address. */
+(function () {
+  var HV = 'http://127.0.0.1:8790/';
+  var st = document.createElement('style');
+  st.textContent = '#hvBtn{position:fixed;z-index:61;top:10px;right:60px;width:40px;height:40px;padding:6px;background:rgba(0,16,26,.55);border:1px solid rgba(255,154,61,.35);cursor:pointer;opacity:.85}#hvBtn:hover{opacity:1;border-color:rgba(255,154,61,.85);background:rgba(255,154,61,.1)}#hvBtn svg{width:100%;height:100%;display:block}html.phn #hvBtn{z-index:15;top:122px;right:calc(50% - min(44vw,190px) + 36px);width:30px;height:30px;padding:4px}html.homeOpen #hvBtn{display:none}';
+  document.head.appendChild(st);
+  var b = document.createElement('button');
+  b.id = 'hvBtn'; b.title = 'HealthView'; b.setAttribute('aria-label', 'HealthView');
+  b.innerHTML = '<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect x="6" y="2" width="4" height="12" fill="#ff9a3d"/><rect x="2" y="6" width="12" height="4" fill="#ff9a3d"/><rect x="7" y="3" width="2" height="10" fill="#0b1218"/><rect x="3" y="7" width="10" height="2" fill="#0b1218"/></svg>';
+  b.onclick = function () { window.open(HV, '_blank', 'noopener'); };
+  document.body.appendChild(b);
+  /* chat and voice: 'open healthview' opens it too and is not sent to the AI */
+  if (window.JarvisHud && JarvisHud.onAsk) JarvisHud.onAsk(function (text) {
+    if (!/^\W*(?:please\s+)?(?:show|open)\s+(?:me\s+)?(?:my\s+|the\s+)?health\s?view\W*$/i.test(text)) return false;
+    if (typeof add === 'function') { add('user', text); add('sys', 'HEALTHVIEW OPENING IN A NEW TAB.'); }
+    window.open(HV, '_blank', 'noopener');
+    return true;
+  });
+})();
+/* --- end HealthView link --- */
+'@
+    Set-Content -LiteralPath $file -Value ($keep + $block) -Encoding UTF8
+    return $true
 }
 
 try {
@@ -95,7 +141,16 @@ try {
         $cfg['root'] = $folders[0]
     }
     if (-not $cfg.ContainsKey('root')) { $cfg['root'] = [Environment]::GetFolderPath('MyDocuments') }
+    if ($Lang) { $cfg['lang'] = $Lang }
     ($cfg | ConvertTo-Json) | Set-Content -Path $cfgFile -Encoding UTF8
+    # the dashboard reads this file before anything else and starts in the setup language (the DE/EN button still wins later)
+    if ($Lang) {
+        $webDir = Join-Path $HV 'app\web'
+        if (Test-Path $webDir) {
+            $js = "/* Start language, written by the setup. The DE/EN button in the dashboard overrides it. */`r`nwindow.HV_LANG_DEFAULT = '$Lang';`r`n"
+            Set-Content -LiteralPath (Join-Path $webDir 'hv-lang.js') -Value $js -Encoding UTF8
+        }
+    }
 
     # --- 5) shortcuts (desktop + start menu)
     Step 5 'Creating the desktop icon'
@@ -110,6 +165,12 @@ try {
             $lnk.IconLocation = (Join-Path $HV 'healthview.ico')
             $lnk.Save()
         }
+    }
+    if ($JarvisHud) {
+        try {
+            if (Add-JarvisHudLink $JarvisHud) { Write-Host "Added HealthView to the J.A.R.V.I.S. HUD ($JarvisHud)." }
+            else { Write-Host "No J.A.R.V.I.S. HUD found in $JarvisHud - skipped." }
+        } catch { Write-Host "Could not change the J.A.R.V.I.S. HUD: $($_.Exception.Message)" }
     }
     Write-Host 'HealthView installed.'
     Stop-Transcript | Out-Null

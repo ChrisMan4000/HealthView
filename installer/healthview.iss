@@ -47,6 +47,9 @@ english.FolderText=HealthView reads these folders and all their subfolders (PDF,
 english.FolderBrowse=Add another folder...
 english.FolderRemove=Remove selected
 english.FolderPick=Choose your health folder
+english.FolderNone=Please add at least one folder.
+english.JarvisText=J.A.R.V.I.S. was found on this PC. HealthView can add a button to its HUD that opens this dashboard.
+english.JarvisCheck=Add HealthView to the J.A.R.V.I.S. HUD
 english.PrivacyLink=How your privacy is protected
 english.AiText=Optional chat box: install LM Studio and a Gemma 4 model. HealthView then starts them for you when you click the chat box. Your questions never leave this PC.
 english.AiLink=Get LM Studio
@@ -62,6 +65,9 @@ german.FolderText=HealthView liest diese Ordner mit allen Unterordnern (PDF, Fot
 german.FolderBrowse=Ordner hinzufügen...
 german.FolderRemove=Entfernen
 german.FolderPick=Gesundheitsordner wählen
+german.FolderNone=Bitte fügen Sie mindestens einen Ordner hinzu.
+german.JarvisText=J.A.R.V.I.S. wurde auf diesem PC gefunden. HealthView kann dessen HUD eine Schaltfläche hinzufügen, die dieses Dashboard öffnet.
+german.JarvisCheck=HealthView zum J.A.R.V.I.S.-HUD hinzufügen
 german.PrivacyLink=So wird Ihre Privatsphäre geschützt
 german.AiText=Optionale Chat-Box: LM Studio und ein Gemma-4-Modell installieren. HealthView startet sie dann beim Klick auf die Chat-Box für Sie. Ihre Fragen verlassen diesen PC nie.
 german.AiLink=LM Studio holen
@@ -119,6 +125,8 @@ var
   FolderList: TListBox;
   FolderBtn: TNewButton;
   FolderDel: TNewButton;
+  JarvisBox: TNewCheckBox;
+  JarvisStatic: String;
   StatusPath: String;
   SetupCode: Integer;
 
@@ -130,6 +138,22 @@ end;
 function SetupOk: Boolean;
 begin
   Result := (SetupCode = 0);
+end;
+
+{ J.A.R.V.I.S. (OpenJarvis) HUD folder on this PC, or '' when it is not installed }
+function FindJarvisStatic: String;
+var Cand: array[0..2] of String; I: Integer;
+begin
+  Result := '';
+  Cand[0] := ExpandConstant('{%USERPROFILE}') + '\OpenJarvis';
+  Cand[1] := ExpandConstant('{%JARVIS_HOME|}');
+  Cand[2] := ExpandConstant('{localappdata}') + '\OpenJarvis';
+  for I := 0 to 2 do
+    if (Cand[I] <> '') and FileExists(Cand[I] + '\src\openjarvis\server\static\hud.html') then
+    begin
+      Result := Cand[I] + '\src\openjarvis\server\static';
+      Exit;
+    end;
 end;
 
 function GetHealthFolder(Param: String): String;
@@ -205,6 +229,9 @@ begin
   WizardForm.ReadyLabel.Font.Color := CText;
   WizardForm.StatusLabel.Font.Color := COrange;
   WizardForm.FilenameLabel.Font.Color := CText;
+  WizardForm.RunList.Color := CBg;
+  WizardForm.RunList.Font.Color := COrange;
+  WizardForm.RunList.Font.Style := [fsBold];
 end;
 
 procedure BrowseClick(Sender: TObject);
@@ -223,7 +250,7 @@ end;
 
 procedure DelClick(Sender: TObject);
 begin
-  if (FolderList.ItemIndex >= 0) and (FolderList.Items.Count > 1) then
+  if FolderList.ItemIndex >= 0 then
     FolderList.Items.Delete(FolderList.ItemIndex);
 end;
 
@@ -250,8 +277,6 @@ begin
   FolderList.Anchors := [akLeft, akTop, akRight];
   FolderList.Color := $241C14;
   FolderList.Font.Color := CText;
-  FolderList.Items.Add(ExpandConstant('{userdocs}'));
-  FolderList.ItemIndex := 0;
   Y := Y + FolderList.Height + ScaleY(6);
   FolderBtn := TNewButton.Create(FolderPage);
   FolderBtn.Parent := FolderPage.Surface;
@@ -274,6 +299,21 @@ begin
   Y := Y + ScaleY(10);
   AddText(FolderPage, Y, CustomMessage('AiText'), CText, False);
   AddLink(FolderPage, Y, CustomMessage('AiLink'), 'https://lmstudio.ai');
+  JarvisStatic := FindJarvisStatic;
+  if JarvisStatic <> '' then
+  begin
+    Y := Y + ScaleY(10);
+    AddText(FolderPage, Y, CustomMessage('JarvisText'), CText, False);
+    JarvisBox := TNewCheckBox.Create(FolderPage);
+    JarvisBox.Parent := FolderPage.Surface;
+    JarvisBox.Left := 0;
+    JarvisBox.Top := Y;
+    JarvisBox.Width := FolderPage.SurfaceWidth;
+    JarvisBox.Height := ScaleY(17);
+    JarvisBox.Caption := CustomMessage('JarvisCheck');
+    JarvisBox.Checked := True;
+    JarvisBox.Font.Color := COrange;
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -282,7 +322,7 @@ begin
   if CurPageID = FolderPage.ID then
     if FolderList.Items.Count = 0 then
     begin
-      MsgBox(CustomMessage('FolderDesc'), mbError, MB_OK);
+      MsgBox(CustomMessage('FolderNone'), mbError, MB_OK);
       Result := False;
     end;
 end;
@@ -320,8 +360,14 @@ begin
   Result := R;
 end;
 
+{ 'de' when the wizard runs in German, else 'en': the dashboard starts in the same language }
+function UiLang: String;
+begin
+  if ActiveLanguage = 'german' then Result := 'de' else Result := 'en';
+end;
+
 procedure RunSetup;
-var Params: String; Code, Rc, Ticks: Integer; Lines: TArrayOfString;
+var Params, Jarvis: String; Code, Rc, Ticks: Integer; Lines: TArrayOfString;
 begin
   WizardForm.FilenameLabel.Caption := '';
   WizardForm.ProgressGauge.Min := 0;
@@ -330,8 +376,11 @@ begin
   WizardForm.StatusLabel.Caption := CustomMessage('Starting');
   DeleteFile(StatusPath);
   { runs the script, then writes its exit code as an EXIT line (single quotes inside, no $ expansion by Inno) }
+  Jarvis := '';
+  if (JarvisStatic <> '') and (JarvisBox <> nil) and JarvisBox.Checked then Jarvis := JarvisStatic;
   Params := '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "$PID | Set-Content -LiteralPath ''' + StatusPath + '.pid''; & ''' +
     ExpandConstant('{app}\install-healthview.ps1') + ''' -FromWizard -StatusFile ''' + StatusPath + ''' -HealthFolder ''' + PsQuote(GetHealthFolder('')) +
+    ''' -Lang ''' + UiLang + ''' -JarvisHud ''' + PsQuote(Jarvis) +
     '''; Add-Content -LiteralPath ''' + StatusPath + ''' (''EXIT|'' + $LASTEXITCODE)"';
   if not Exec(PsExe, Params, ExpandConstant('{app}'), SW_HIDE, ewNoWait, Rc) then
   begin

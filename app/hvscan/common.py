@@ -36,7 +36,7 @@ def _read_version() -> str:
     try:
         return (PROJECT_DIR / 'VERSION').read_text(encoding='utf-8').strip() or '0'
     except OSError:
-        return '1.5.5'
+        return '1.6.0'
 
 
 VERSION = _read_version()
