@@ -28,7 +28,7 @@ PROJECT_DIR = APP_DIR.parent            # the HealthView folder
 # The values are read once when this module is imported, so set the variables before the first import of hvscan.
 DATA_DIR = Path(os.environ.get('HV_DATA') or (PROJECT_DIR / 'data'))
 CFG_FILE = Path(os.environ.get('HV_CFG') or (PROJECT_DIR / 'healthview-config.json'))
-CACHE_VERSION = 4
+CACHE_VERSION = 5
 
 
 def _read_version() -> str:

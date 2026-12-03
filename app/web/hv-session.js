@@ -135,6 +135,8 @@ function series(k) { if (SER[k]) return SER[k]; return (SER[k] = D.labs.filter(f
 function band(k, s) {
   s = s || series(k);
   for (var i = s.length - 1; i >= 0; i--) if (s[i].lo != null || s[i].hi != null) return {lo: s[i].lo, hi: s[i].hi, src: 'LAB RANGE ' + fmtD(s[i].date)};
+  var r = (D && D.ranges) ? D.ranges[k] : null;     /* picked for this person's sex and age by app/hvscan/ranges.py */
+  if (r && (r.lo != null || r.hi != null)) return {lo: r.lo, hi: r.hi, src: r.src || 'TYPICAL RANGE (RESEARCH)'};
   var kb = KB[k]; if (kb && (kb.lo != null || kb.hi != null)) return {lo: kb.lo, hi: kb.hi, src: 'TYPICAL RANGE (RESEARCH)'};
   return null;
 }

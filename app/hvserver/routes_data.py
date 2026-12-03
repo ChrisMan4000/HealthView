@@ -1,4 +1,4 @@
-"""Read-only data routes: scan status, data.json, texts.json, MedlinePlus lookup and source files by id."""
+"""Read-only data routes: scan status, data.json, texts.json, MedlinePlus lookup, the doctor report PDF and source files by id."""
 from __future__ import annotations
 from pathlib import Path
 from typing import Any
@@ -66,6 +66,24 @@ class DataRoutes(BaseHandler):
             log_failure('medline lookup', ex, logger=log)
             return self._err(502, 'offline or blocked: ' + str(ex)[:120], items=[])
         self._send(200, MEDCACHE[code])
+
+    def _get_report(self, req: Req) -> None:
+        """The printable doctor report (app/report.py) as a PDF download. Built here on this PC; nothing is sent anywhere."""
+        lang = 'de' if req.arg('lang').lower().startswith('de') else 'en'
+        data = load_json(req.data_dir / 'data.json', {})
+        if not data:
+            return self._err(404, 'no scan yet')
+        try:
+            import report
+            pdf = report.build(data, lang)
+            name = report.filename(data.get('person') or {}, lang)
+        except ImportError as e:
+            log.warning('doctor report needs reportlab: %s', e)
+            return self._err(501, 'the PDF report needs reportlab: pip install --target libs reportlab')
+        except Exception as e:  # noqa: BLE001 - one bad record must not take the server down
+            log_failure('doctor report', e, logger=log)
+            return self._err(500, 'report failed: ' + str(e)[:200])
+        self._send(200, pdf, 'application/pdf', {'Content-Disposition': 'attachment; filename="%s"' % name})
 
     def _get_file(self, req: Req) -> None:
         data_dir = req.data_dir

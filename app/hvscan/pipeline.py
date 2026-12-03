@@ -10,6 +10,8 @@ import re
 import tempfile
 from pathlib import Path
 from . import markers as MK
+from . import ranges as RANGES
+from . import scale as SCALE
 from .records import Analysis, CostRec, DateSrc, DiagRec, EventRec, FileRec, How, LabOrQual, LabRec, ProviderRec, QualRec
 from hvscan.common import CACHE_VERSION, READ_ERRORS, CFG_FILE, DATA_DIR, PROJECT_DIR, Rec, TMP_DIR, VERSION, iso, load_json, log_failure, mkdate, save_json, set_scan_status
 from hvscan.dates import date_from_name, date_from_text, find_dob
@@ -117,6 +119,13 @@ def analyse_files(recs: list[Any], all_text: list[str], dob: dt.date | None) -> 
         acc['quals'].extend(gene_results(text, fid, fdate, ocr))
         if rec['cat'] not in ('info', 'care', 'legal', 'invoice'):
             acc['finds'] += findings_from_text(text, fid, fdate)
+        if c.get('scale'):
+            rows = SCALE.scale_labs(c['scale'], fid)
+            acc['labs'].extend(rows)
+            if rows:
+                rec['labs'] = rec.get('labs', 0) + len(rows)
+                if rec['cat'] not in ('lab', 'imaging'):
+                    rec['cat'] = 'lab'
         if c.get('apple'):
             acc['apples'].append((c['mtime'], c['apple']))
     return acc
@@ -271,9 +280,12 @@ def count_cats_years(out_files: list[FileRec]) -> tuple[dict[str, int], dict[str
 
 
 def person_info(cfg: Rec, dob: dt.date | None, apple: Rec | None, all_text: list[str]) -> Rec:
-    return {'dob': iso(dob), 'height_m': cfg.get('height_m') or (apple or {}).get('height_m'), 'name': cfg.get('name', ''),
+    """The person block of data.json. Settings win over what the documents say, because the user typed those."""
+    return {'dob': cfg.get('dob') or iso(dob), 'dob_src': 'settings' if cfg.get('dob') else ('documents' if dob else ''),
+            'height_m': cfg.get('height_m') or (apple or {}).get('height_m'), 'name': cfg.get('name', ''),
             'weight': [cfg.get('weight_date') or iso(dt.date.today()), float(cfg['weight_kg'])] if cfg.get('weight_kg') else None,
             'sex': cfg.get('sex') or (apple or {}).get('sex') or guess_sex(all_text),
+            'sex_src': 'settings' if cfg.get('sex') else ('apple health' if (apple or {}).get('sex') else 'documents'),
             'blood': cfg.get('blood_group') or (apple or {}).get('blood', ''),
             'blood_src': 'settings' if cfg.get('blood_group') else ('apple health' if (apple or {}).get('blood') else '')}
 
@@ -314,12 +326,14 @@ def main(ocr: bool = True) -> Rec:
 
     labs2 = dedupe_labs(acc['labs'])
     cats, years = count_cats_years(out_files)
+    person = person_info(cfg, dob, apple, all_text)
     data = {
         'generated': dt.datetime.now().isoformat(timespec='seconds'),
         'root': str(root),
         'roots': [str(r_) for r_ in ROOTS],
         'version': VERSION,
-        'person': person_info(cfg, dob, apple, all_text),
+        'person': person,
+        'ranges': RANGES.resolved_table(person.get('sex'), RANGES.age_on(person.get('dob'))),
         'providers': providers, 'costs': costs,
         'apple_info': (apple or {}).get('info', {}),
         'stats': {'files': sum(1 for f in out_files if not f['dup']), 'dupes': sum(1 for f in out_files if f['dup']),

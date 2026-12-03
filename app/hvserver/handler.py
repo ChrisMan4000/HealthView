@@ -17,7 +17,8 @@ class Handler(StaticRoutes, SessionRoutes, DataRoutes, AdminRoutes, ChatRoutes):
     # ---- GET routes: a path -> method name table. Open routes need no token, the others need a session.
     GET_OPEN = {'/api/hello': '_get_hello', '/api/hb': '_get_hb'}
     GET_AUTH = {'/api/llm/status': '_get_llm_status', '/api/status': '_get_status', '/api/data': '_get_data',
-                '/api/medline': '_get_medline', '/api/texts': '_get_texts', '/api/file': '_get_file'}
+                '/api/medline': '_get_medline', '/api/texts': '_get_texts', '/api/file': '_get_file',
+                '/api/report.pdf': '_get_report'}
 
     @guarded
     def do_GET(self) -> None:

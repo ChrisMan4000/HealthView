@@ -1,6 +1,8 @@
 /* HealthView medical knowledge base (researched online 2026-11-25; general information, not a diagnosis).
-   Typical ranges are for adult men and vary by lab. Your own lab's range always wins.
-   Links: MedlinePlus (US National Library of Medicine) and other reviewed sources. */
+   Links: MedlinePlus (US National Library of Medicine) and other reviewed sources.
+   The lo/hi numbers here are only a fallback for a data.json written before v1.7.0. The ranges the
+   dashboard really uses come from app/hvscan/ranges.py, which picks them by sex and age and writes
+   them into data.json (`ranges`); your own lab's printed range always wins over both. */
 window.HV_KB = (function () {
   var MP = 'https://vsearch.nlm.nih.gov/vivisimo/cgi-bin/query-meta?v%3Aproject=medlineplus&query=';
   function s(q) { return MP + encodeURIComponent(q); }

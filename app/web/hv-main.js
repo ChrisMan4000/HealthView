@@ -342,7 +342,7 @@ function init() {
   ['mousemove', 'mousedown', 'wheel'].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); }, {passive: true}); });
   setInterval(function () { tick(); if (TOKEN && Date.now() - lastAct > 15 * 60 * 1000) relock('AUTO-LOCKED AFTER 15 MIN'); }, 1000);
   $('bLock').onclick = function () { relock('LOCKED'); };
-  $('bSet').onclick = settings; $('pBlood').onclick = settings;
+  $('bSet').onclick = settings; $('pBlood').onclick = settings; $('bRep').onclick = doctorReport;
   $('bRescan').onclick = function () { api('/api/rescan', {json: {}}).then(function () { $('scanBar').dataset.run = '1'; pollScan(false); }).catch(function (e) { $('scanBar').hidden = false; $('scanTxt').textContent = 'RESCAN FAILED // ' + (e && e.message || ''); }); };
   $('q').addEventListener('input', function (e) { clearTimeout(qTimer); var v = e.target.value; qTimer = setTimeout(function () { search(v); }, 300); });
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') search(e.target.value); });

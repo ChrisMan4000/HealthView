@@ -2,8 +2,10 @@
 from __future__ import annotations
 from pathlib import Path
 from typing import Any
+import datetime as dt
 import json
 import os
+import re
 import tempfile
 import time
 
@@ -104,12 +106,49 @@ def checked_folders(raw: Any) -> list[str]:
     return out
 
 
+def checked_dob(raw: Any) -> str:
+    """A birth date from the settings form -> 'YYYY-MM-DD' ('' clears it). Raises ValueError with the message for the user.
+
+    Accepts the ISO form the date input sends and the German 13.04.1971 people type by hand.
+    """
+    t = str(raw or '').strip()
+    if not t:
+        return ''
+    m = re.fullmatch(r'(\d{4})-(\d{1,2})-(\d{1,2})', t) or re.fullmatch(r'(\d{1,2})\.(\d{1,2})\.(\d{4})', t)
+    if not m:
+        raise ValueError('birth date must be YYYY-MM-DD or DD.MM.YYYY')
+    y, mo, d = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if len(m.group(1)) == 4 else (int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    try:
+        day = dt.date(y, mo, d)
+    except ValueError:
+        raise ValueError('that birth date does not exist') from None
+    today = dt.date.today()
+    if day > today or y < today.year - 120:
+        raise ValueError('birth date looks wrong')
+    return day.isoformat()
+
+
 def checked_settings(b: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     """Settings form -> the checked config changes (what to write into the config file). Raises ValueError with the message for the user."""
     bg = str(b.get('blood_group') or '').strip().upper().replace('O', '0')
     if bg not in ('', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'):
         raise ValueError('unknown blood group')
-    changes: dict[str, Any] = {'name': str(b.get('name') or '').strip()[:60], 'blood_group': bg}
+    sex = str(b.get('sex') or '').strip().lower()
+    if sex not in ('', 'male', 'female'):
+        raise ValueError('sex must be male, female or empty')
+    changes: dict[str, Any] = {'name': str(b.get('name') or '').strip()[:60], 'blood_group': bg,
+                               'sex': sex, 'dob': checked_dob(b.get('dob'))}
+    hraw = str(b.get('height_cm') or '').replace(',', '.').strip()
+    if hraw:
+        try:
+            height = float(hraw)
+        except ValueError:
+            raise ValueError('height must be a number in cm') from None
+        if not 50 <= height <= 250:
+            raise ValueError('height looks wrong (50-250 cm)')
+        changes['height_m'] = round(height / 100, 3)
+    else:
+        changes['height_m'] = None
     zp = str(b.get('zip_password') or '').strip()
     if zp:
         changes['zip_passwords'] = list(dict.fromkeys((cfg.get('zip_passwords') or []) + [zp[:200]]))

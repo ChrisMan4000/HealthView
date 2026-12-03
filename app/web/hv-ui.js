@@ -73,6 +73,36 @@ function search(q) {
   });
 }
 
+/* ---------------- doctor report (PDF) */
+function doctorReport() {
+  var b = drawer('DOCTOR REPORT', 'ONE PRINTABLE PDF FOR YOUR NEXT APPOINTMENT // BUILT ON THIS PC, NOTHING IS SENT ANYWHERE', doctorReport);
+  fitModal(b, 'md');
+  var lang = (window.HV_lang && HV_lang() === 'de') ? 'de' : 'en';
+  var ul = el('ul');
+  ['Who you are: name, date of birth and age, sex, height, weight, BMI, blood group.',
+   'Values out of range first, worst one at the top.', 'Every current lab value, grouped by body system.',
+   'Body composition from your scale, with the change since the first weighing.',
+   'Diagnoses (ICD-10) and your most recent records.'].forEach(function (t) { ul.appendChild(el('li', '', t)); });
+  b.appendChild(ul);
+  b.appendChild(el('div', 'hint', 'THE RANGE PRINTED ON YOUR OWN LAB REPORT IS USED FIRST. WHERE THERE IS NONE, A TYPICAL RANGE FOR YOUR SEX AND AGE IS USED - SET THOSE IN SETTINGS > PROFILE. GENERAL INFORMATION, NOT A DIAGNOSIS.'));
+  var go = el('button', '', 'DOWNLOAD PDF'), msg = el('div', 'meta', '');
+  go.style.marginTop = '8px'; b.appendChild(go); b.appendChild(msg);
+  go.onclick = function () {
+    go.disabled = true; msg.textContent = 'BUILDING...';
+    api('/api/report.pdf?lang=' + lang, {soft: true}).then(function (r) {
+      if (!r.ok) return r.json().then(function (j) { throw new Error(j && j.error || ('HTTP ' + r.status)); });
+      var cd = r.headers.get('Content-Disposition') || '', m = /filename="([^"]+)"/.exec(cd);
+      return r.blob().then(function (bl) { return {blob: bl, name: m ? m[1] : 'HealthView-report.pdf'}; });
+    }).then(function (got) {
+      var u = URL.createObjectURL(got.blob), a = el('a');
+      a.href = u; a.download = got.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      clear(msg); msg.appendChild(el('span', '', 'SAVED // ')); msg.appendChild(el('span', '', got.name.toUpperCase()));
+      go.disabled = false;
+    }).catch(function (e) { msg.textContent = (e && e.message ? e.message : 'ERROR').toUpperCase(); go.disabled = false; });
+  };
+}
+
 /* ---------------- settings */
 function settings() {
   var p = (D && D.person) || {}, root = drawer('SETTINGS', 'HEALTHVIEW ' + VERSION + ' // SAVED IN THE HEALTHVIEW FOLDER', settings), b = root; fitModal(root, 'md');
@@ -101,6 +131,18 @@ function settings() {
   }
   b = card(P.profile, 'PROFILE');
   b.appendChild(el('label', '', 'NAME')); var nm = el('input'); nm.value = p.name || ''; nm.maxLength = 60; b.appendChild(nm);
+  /* sex, birth date and height decide which typical lab range is used (see app/hvscan/ranges.py), so they are set here */
+  function guessed(label, value) { var d = el('div', 'meta', ''); d.appendChild(el('span', '', label)); d.appendChild(el('span', '', value)); b.appendChild(d); }
+  b.appendChild(el('label', '', 'SEX'));
+  var sx = el('select');
+  [['', 'NOT SET'], ['male', 'MALE'], ['female', 'FEMALE']].forEach(function (v) { var o = el('option', '', v[1]); o.value = v[0]; if ((p.sex_src === 'settings' ? p.sex : '') === v[0]) o.selected = true; sx.appendChild(o); });
+  b.appendChild(sx);
+  if (p.sex && p.sex_src && p.sex_src !== 'settings') guessed('NOW TAKEN FROM YOUR FILES: ', String(p.sex).toUpperCase());
+  b.appendChild(el('label', '', 'DATE OF BIRTH'));
+  var db = el('input'); db.type = 'date'; db.value = p.dob_src === 'settings' ? (p.dob || '') : ''; b.appendChild(db);
+  if (p.dob && p.dob_src !== 'settings') guessed('NOW READ FROM YOUR FILES: ', fmtD(p.dob));
+  b.appendChild(el('label', '', 'HEIGHT (CM)')); var ht = el('input'); ht.inputMode = 'decimal'; ht.value = p.height_m ? Math.round(p.height_m * 100) : ''; b.appendChild(ht);
+  b.appendChild(el('div', 'hint', 'TYPICAL LAB RANGES DIFFER BETWEEN MEN AND WOMEN AND WITH AGE (E.G. HAEMOGLOBIN, FERRITIN, CREATININE, PSA). A RANGE PRINTED ON YOUR OWN LAB REPORT ALWAYS WINS.'));
   b.appendChild(el('label', '', 'BLOOD GROUP' + (p.blood_src === 'apple health' ? ' (NOW FROM APPLE HEALTH)' : ''))); var bg = el('select');
   ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'].forEach(function (v) { var o = el('option', '', v || 'UNKNOWN'); o.value = v; if ((p.blood_src === 'settings' ? p.blood : '') === v) o.selected = true; bg.appendChild(o); }); b.appendChild(bg);
   b.appendChild(el('div', 'hint', 'NOT FOUND IN YOUR FILES. CHECK YOUR BLOOD DONOR CARD, EMERGENCY PASS OR ASK YOUR DOCTOR.'));
@@ -108,7 +150,7 @@ function settings() {
   var locked = (D ? D.files : []).filter(function (f) { return f.locked; });
   b.appendChild(el('label', '', 'ZIP PASSWORD' + (locked.length ? ' // ' + locked.length + ' LOCKED ZIP(S): ' + locked.map(function (f) { return f.name; }).join(', ') : ' (FOR PASSWORD-PROTECTED ZIP FILES)'))); var zpw = el('input'); zpw.type = 'password'; zpw.autocomplete = 'off'; b.appendChild(zpw);
   var sv = el('button', '', 'SAVE PROFILE'), msg = el('div', 'meta', ''); sv.style.marginTop = '8px'; b.appendChild(sv); b.appendChild(msg);
-  sv.onclick = function () { api('/api/settings', {json: {name: nm.value, blood_group: bg.value, weight_kg: wk.value, zip_password: zpw.value}, soft: true}).then(function (r) { return r.json(); }).then(function (j) { msg.textContent = j.ok ? (j.demo ? 'DEMO // NOTHING SAVED' : j.started ? 'SAVED // RESCANNING...' : 'SAVED // A SCAN IS ALREADY RUNNING') : (j.error || 'ERROR').toUpperCase(); if (j.ok && !j.demo) { $('scanBar').dataset.run = '1'; pollScan(false); } }); };
+  sv.onclick = function () { api('/api/settings', {json: {name: nm.value, blood_group: bg.value, sex: sx.value, dob: db.value, height_cm: ht.value, weight_kg: wk.value, zip_password: zpw.value}, soft: true}).then(function (r) { return r.json(); }).then(function (j) { msg.textContent = j.ok ? (j.demo ? 'DEMO // NOTHING SAVED' : j.started ? 'SAVED // RESCANNING...' : 'SAVED // A SCAN IS ALREADY RUNNING') : (j.error || 'ERROR').toUpperCase(); if (j.ok && !j.demo) { $('scanBar').dataset.run = '1'; pollScan(false); } }); };
 
   b = card(P.security, 'CHANGE PIN');
   function inp(ph) { var i = el('input'); i.type = 'password'; i.inputMode = 'numeric'; i.maxLength = 4; i.placeholder = ph; b.appendChild(i); return i; }
