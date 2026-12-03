@@ -59,7 +59,9 @@ def build_demo() -> dict[str, Any]:
         STATE['demo_root'] = root
         info = demo.build(root)
         cfg = DEMO_DIR / 'config.json'
-        cfg.write_text(json.dumps({'root': root, 'name': info['name']}), encoding='utf-8')
+        # the demo person's body data comes from demo.build, so the BMI / weight panels have something to show
+        body = {k: info[k] for k in ('weight_kg', 'weight_date') if info.get(k)}
+        cfg.write_text(json.dumps(dict({'root': root, 'name': info['name']}, **body)), encoding='utf-8')
         env = dict(os.environ, HV_DATA=str(DEMO_DATA), HV_CFG=str(cfg))
         flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
         r = subprocess.run([sys.executable, str(APP_DIR / 'scan.py'), '--no-ocr'], env=env, cwd=str(APP_DIR),

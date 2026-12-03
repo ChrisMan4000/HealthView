@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 import datetime as dt
+import base64
+import binascii
 import hashlib
+import zlib
 from collections import Counter
 import html
 import json
@@ -25,12 +28,11 @@ from hvscan.common import CFG_FILE, PARSE_ERRORS, READ_ERRORS, APP_DIR, PROJECT_
 
 
 # ---------------------------------------------------------------- readers
-def read_pdf(p: Path) -> tuple[str, int, bool]:
-    """-> (text, pages, scanned?)"""
+def read_pdf_plumber(p: Path) -> tuple[str, int, bool]:
+    """-> (text, pages, scanned?); ('', 0, False) when pdfplumber is not installed"""
     try:
         import pdfplumber
     except ImportError:
-        log.warning('pdfplumber is not installed: PDF text is skipped')
         return '', 0, False
     try:
         with pdfplumber.open(p) as pdf:
@@ -38,14 +40,18 @@ def read_pdf(p: Path) -> tuple[str, int, bool]:
             use = pdf.pages[:3] if n > 40 else pdf.pages[:15]
             parts = []
             for pg in use:
+                txt = ''
                 try:
-                    parts.append(pg.extract_text(layout=True) or '')
+                    txt = pg.extract_text(layout=True) or ''
                 except Exception as _err:  # noqa: BLE001 - third-party PDF library: any failure means "skip this page"
                     log_failure('read_pdf', _err, p)
+                if not txt.strip():
+                    # layout mode returns blanks for some PDF writers (reportlab, for one); plain mode still has the text
                     try:
-                        parts.append(pg.extract_text() or '')
+                        txt = pg.extract_text() or ''
                     except Exception as _err2:  # noqa: BLE001 - the fallback may fail too: keep the pages already read
                         log_failure('read_pdf', _err2, p)
+                parts.append(txt)
             chars = len(re.sub(r'\s', '', '\n'.join(parts)))
             # real table grids: rows come out tab-separated, so tight columns still split into cells
             for pg in use:
@@ -62,6 +68,246 @@ def read_pdf(p: Path) -> tuple[str, int, bool]:
     except Exception as _err:  # noqa: BLE001 - third-party PDF library: any failure means "skip this page"
         log_failure('read_pdf', _err, p)
         return '', 0, False
+
+
+
+# ---------------------------------------------------------------- built-in PDF text reader (no extra packages)
+# pdfplumber is optional. Without it (or when it finds nothing) this reads the text of PDFs that store it
+# as plain text operators - which is what lab printers, doctors' letters and the demo files produce.
+_PDF_ESC = {b'n': b'\n', b'r': b'\r', b't': b'\t', b'b': b'\b', b'f': b'\f', b'(': b'(', b')': b')', b'\\': b'\\'}
+
+
+def _pdf_tokens(buf: bytes) -> Any:
+    """PDF content stream -> ('str'|'num'|'name'|'op', value) tokens. Unknown bytes are skipped, never raised on."""
+    i, n = 0, len(buf)
+    while i < n:
+        ch = buf[i:i + 1]
+        if ch in b' \t\r\n\x00\x0c':
+            i += 1
+        elif ch == b'%':
+            j = buf.find(b'\n', i)
+            i = n if j < 0 else j + 1
+        elif ch == b'(':
+            depth, j, out = 1, i + 1, bytearray()
+            while j < n and depth:
+                c = buf[j:j + 1]
+                if c == b'\\':
+                    nx = buf[j + 1:j + 2]
+                    if nx in _PDF_ESC:
+                        out += _PDF_ESC[nx]
+                        j += 2
+                    elif nx.isdigit():
+                        k, oc = j + 1, b''
+                        while k < n and len(oc) < 3 and buf[k:k + 1].isdigit():
+                            oc += buf[k:k + 1]
+                            k += 1
+                        out.append(int(oc, 8) & 0xFF)
+                        j = k
+                    else:
+                        out += b'' if nx in (b'\n', b'\r') else nx
+                        j += 2
+                    continue
+                if c == b'(':
+                    depth += 1
+                elif c == b')':
+                    depth -= 1
+                    if not depth:
+                        j += 1
+                        break
+                out += c
+                j += 1
+            yield ('str', bytes(out))
+            i = j
+        elif ch == b'<' and buf[i + 1:i + 2] != b'<':
+            j = buf.find(b'>', i)
+            h = re.sub(rb'\s', b'', buf[i + 1:n if j < 0 else j])
+            if len(h) % 2:
+                h += b'0'
+            try:
+                yield ('str', bytes.fromhex(h.decode('ascii')))
+            except ValueError:
+                yield ('str', b'')
+            i = n if j < 0 else j + 1
+        elif buf[i:i + 2] in (b'<<', b'>>'):
+            yield ('op', buf[i:i + 2].decode())
+            i += 2
+        elif ch in b'[]{}':
+            yield ('op', ch.decode())
+            i += 1
+        else:
+            m = re.match(rb'[-+]?[0-9]*\.?[0-9]+', buf[i:i + 40])
+            if m:
+                yield ('num', float(m.group()))
+                i += m.end()
+                continue
+            m = re.match(rb'/[^\s/\[\]<>(){}%]*', buf[i:i + 120])
+            if m:
+                yield ('name', m.group()[1:].decode('latin-1'))
+                i += m.end()
+                continue
+            m = re.match(rb"[A-Za-z*'\"][A-Za-z0-9*']*", buf[i:i + 20])
+            if m:
+                yield ('op', m.group().decode('latin-1'))
+                i += m.end()
+                continue
+            i += 1
+
+
+def _pdf_page_text(content: bytes) -> str:
+    """One page's content stream -> text, laid out in lines by the text-matrix position."""
+    ident = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    tm = tlm = ctm = ident
+    gstack: list[tuple[float, ...]] = []
+    lead, size, stack = 0.0, 10.0, []
+    pieces: list[tuple[float, float, float, str]] = []     # (-y, x, size, text)
+
+    def mul(m: tuple[float, ...], o: tuple[float, ...]) -> tuple[float, ...]:
+        return (m[0] * o[0] + m[1] * o[2], m[0] * o[1] + m[1] * o[3], m[2] * o[0] + m[3] * o[2],
+                m[2] * o[1] + m[3] * o[3], m[4] * o[0] + m[5] * o[2] + o[4], m[4] * o[1] + m[5] * o[3] + o[5])
+
+    def put(b: bytes) -> None:
+        s = b.decode('latin-1')
+        if s.strip():
+            d = mul(tm, ctm)                       # text origin in page coordinates
+            pieces.append((-round(d[5], 1), d[4], max(1.0, size * abs(d[3]) or size), s))
+
+    for kind, val in _pdf_tokens(content):
+        if kind != 'op':
+            stack.append(val)
+            if len(stack) > 64:
+                del stack[:-16]
+            continue
+        op = val
+        nums = [x for x in stack if isinstance(x, float)]
+        if op == 'q':
+            gstack.append(ctm)
+        elif op == 'Q':
+            ctm = gstack.pop() if gstack else ident
+        elif op == 'cm' and len(nums) >= 6:
+            ctm = mul(tuple(nums[-6:]), ctm)
+        elif op == 'BT':
+            tm = tlm = ident
+        elif op == 'Tf' and nums:
+            size = nums[-1]
+        elif op == 'TL' and nums:
+            lead = nums[-1]
+        elif op == 'Tm' and len(nums) >= 6:
+            tm = tlm = tuple(nums[-6:])        # type: ignore[assignment]
+        elif op in ('Td', 'TD') and len(nums) >= 2:
+            tx, ty = nums[-2], nums[-1]
+            if op == 'TD':
+                lead = -ty
+            tlm = (tlm[0], tlm[1], tlm[2], tlm[3], tlm[4] + tx * tlm[0], tlm[5] + ty * tlm[3])
+            tm = tlm
+        elif op in ('T*', "'", '"'):
+            tlm = (tlm[0], tlm[1], tlm[2], tlm[3], tlm[4], tlm[5] - lead)
+            tm = tlm
+            if op in ("'", '"'):
+                for v in reversed(stack):
+                    if isinstance(v, bytes):
+                        put(v)
+                        break
+        elif op == 'Tj':
+            for v in reversed(stack):
+                if isinstance(v, bytes):
+                    put(v)
+                    break
+        elif op == 'TJ':
+            got = bytearray()
+            for v in stack:
+                if isinstance(v, bytes):
+                    got += v
+            if got:
+                put(bytes(got))
+        if op not in ('[', ']'):
+            stack = []
+    if not pieces:
+        return ''
+    lines, cur, last_y = [], [], None
+    for y, x, sz, s in sorted(pieces):
+        if last_y is None or abs(y - last_y) > max(2.0, sz * .45):
+            if cur:
+                lines.append(cur)
+            cur, last_y = [], y
+        cur.append((x, sz, s))
+    if cur:
+        lines.append(cur)
+    out = []
+    for ln in lines:
+        txt, end = '', None
+        for x, sz, s in sorted(ln):
+            if end is not None:
+                gap = x - end
+                txt += '  ' if gap > sz * .9 else (' ' if gap > sz * .12 else '')
+            txt += s
+            end = x + len(s) * sz * .5     # no font metrics here: half the point size is a fair mean width
+        out.append(txt.rstrip())
+    return '\n'.join(out)
+
+
+def _pdf_streams(raw: bytes) -> list[bytes]:
+    """Every decoded stream of the file that looks like page content, in object order."""
+    out = []
+    for m in re.finditer(rb'(\d+)\s+0\s+obj\b(.*?)\bendobj', raw, re.S):
+        body = m.group(2)
+        sm = re.search(rb'stream\r?\n', body)
+        if not sm:
+            continue
+        head, data = body[:sm.start()], body[sm.end():]
+        em = data.rfind(b'endstream')
+        if em >= 0:
+            data = data[:em]
+        for f in re.findall(rb'/(FlateDecode|ASCII85Decode|ASCIIHexDecode)', head):     # filters apply in the order listed
+            try:
+                if f == b'FlateDecode':
+                    data = zlib.decompress(data)
+                elif f == b'ASCII85Decode':
+                    data = base64.a85decode(re.sub(rb'\s', b'', data).rstrip(b'~>'), adobe=False)
+                else:
+                    data = bytes.fromhex(re.sub(rb'[^0-9A-Fa-f]', b'', data).decode('ascii'))
+            except (zlib.error, ValueError, binascii.Error):
+                data = b''
+                break
+        if data and b'BT' in data and (b'Tj' in data or b'TJ' in data):
+            out.append((int(m.group(1)), data))
+    return [d for _, d in sorted(out)]
+
+
+def read_pdf_simple(p: Path) -> tuple[str, int, bool]:
+    """Fallback PDF text reader with no third-party package. -> (text, pages, scanned?)"""
+    try:
+        raw = Path(p).read_bytes()
+    except OSError:
+        return '', 0, False            # the pdfplumber reader already reported what it could not open
+    if not raw.startswith(b'%PDF'):
+        return '', 0, False
+    pages = len(re.findall(rb'/Type\s*/Page\b[^s]', raw)) or raw.count(b'/Type /Page')
+    try:
+        streams = _pdf_streams(raw)
+    except READ_ERRORS as _err:
+        log_failure('read_pdf_simple', _err, p)
+        return '', pages, False
+    parts = []
+    for data in streams[:15]:
+        try:
+            parts.append(_pdf_page_text(data))
+        except PARSE_ERRORS as _err:          # one odd page must not lose the rest of the file
+            log_failure('read_pdf_simple', _err, p)
+    text = '\n'.join(x for x in parts if x)
+    pages = pages or len(streams)
+    chars = len(re.sub(r'\s', '', text))
+    return text, pages, bool(pages) and chars < 40 * max(1, min(pages, 15))
+
+
+def read_pdf(p: Path) -> tuple[str, int, bool]:
+    """-> (text, pages, scanned?). pdfplumber when it is installed and finds text, else the built-in reader."""
+    text, n, scanned = read_pdf_plumber(p)
+    if len(re.sub(r'\s', '', text)) >= 20:
+        return text, n, scanned
+    t2, n2, s2 = read_pdf_simple(p)
+    if len(re.sub(r'\s', '', t2)) > len(re.sub(r'\s', '', text)):
+        return t2, n2 or n, s2
+    return text, n or n2, scanned or (s2 and not n)
 
 
 def render_pdf_pages(p: Path, outdir: Path, maxpages: int = 6) -> list[str]:
