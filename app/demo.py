@@ -1,7 +1,7 @@
 """HealthView demo patient: a random, completely invented person with realistic files.
 
 build(dest, seed=None) writes lab reports, doctor letters, invoices and an Apple Health export
-into <dest> and returns {'name', 'sex', 'dob', 'root', 'weight_kg'}. Everything is made up. The person is
+into <dest> and returns {'name', 'sex', 'dob', 'root', 'weight_kg', 'weight_date'}. Everything is made up. The person is
 random on every call unless a seed is given: the same seed gives the same person.
 Needs: reportlab (listed in requirements.txt).
 """
@@ -63,9 +63,47 @@ DIAGNOSES = [
 ]
 INVOICES = [
     ('Physiotherapie Beispiel GmbH', 'Manuelle Therapie', 6, (24, 34)), ('Apotheke Musterstadt', 'Zuzahlung Rezept', 1, (10, 28)),
-    ('Zahnarzt Dr. Probe', 'Professionelle Zahnreinigung (Prävention)', 1, (70, 140)),
-    ('Praxis Dr. Testfeld', 'Check-up Beratung, Arzt-Konsultation', 1, (45, 120)),
+    ('Zahnarztpraxis Musterstadt', 'Professionelle Zahnreinigung', 1, (70, 140)),
+    ('Hausarztpraxis Dr. med. Anna Testfeld', 'Check-up Beratung, Arzt-Konsultation', 1, (45, 120)),
 ]
+
+# Invented imaging studies: (file stem, institution, title, report lines)
+IMAGING = [
+    ('MRT_LWS', 'Radiologie am Musterplatz', 'MRT der Lendenwirbelsäule', [
+        'Technik: MRT in T1- und T2-Wichtung, sagittal und axial.',
+        'Befund: Bandscheibenprotrusion L4/L5 bei erhaltener Wirbelkörperhöhe.',
+        'Beurteilung: Leichte Protrusion L4/L5, passend zu den belastungsabhängigen Beschwerden.']),
+    ('Roentgen_Schulter_rechts', 'Radiologie am Musterplatz', 'Röntgen Schulter rechts', [
+        'Technik: Aufnahme in zwei Ebenen.',
+        'Befund: Gelenkspalt regelrecht, Weichteile ruhig.',
+        'Beurteilung: Beginnende Arthrose im Schultereckgelenk, Grad I.']),
+    ('Ultraschall_Oberbauch', 'Hausarztpraxis Dr. med. Anna Testfeld', 'Ultraschall Oberbauch', [
+        'Technik: Sonographie des Oberbauchs im Liegen.',
+        'Befund: Leber homogen, Gallenblase schlank, Nieren beidseits regelrecht.',
+        'Beurteilung: Leichte Fettleber, Kontrolle in 12 Monaten empfohlen.']),
+    ('CT_Thorax', 'Klinikum Musterstadt', 'CT Thorax', [
+        'Technik: Spiral-CT nach Kontrastmittelgabe.',
+        'Befund: Lungengerüst regelrecht belüftet, Mediastinum schlank.',
+        'Beurteilung: Altersentsprechender Thorax, Verlaufskontrolle nicht erforderlich.']),
+    ('MRT_Knie_links', 'Radiologie am Musterplatz', 'MRT Knie links', [
+        'Technik: MRT in drei Ebenen.',
+        'Befund: Innenmeniskus mit beginnender Degeneration, Bandapparat intakt.',
+        'Beurteilung: Degenerative Veränderung des Innenmeniskus, Arthrose Grad I.']),
+    ('Sonographie_Schilddruese', 'Hausarztpraxis Dr. med. Peter Beispiel', 'Sonographie der Schilddrüse', [
+        'Technik: Sonographie im Längs- und Querschnitt.',
+        'Befund: Schilddrüsenvolumen normwertig, ein echoarmer Knoten von 7 mm rechts.',
+        'Beurteilung: Kleiner Schilddrüsenknoten, Kontrolle in 12 Monaten.']),
+]
+
+VACCINES = [('Tetanus / Diphtherie', 'Td-Impfstoff Muster'), ('Masern-Mumps-Röteln', 'MMR-Impfstoff Beispiel'),
+            ('FSME (Zecken)', 'FSME-Impfstoff Probe'), ('Influenza (Grippe)', 'Grippe-Impfstoff Muster'),
+            ('Corona / COVID-19', 'COVID-19-Impfstoff Beispiel'), ('Hepatitis A und B', 'Kombi-Impfstoff Vorlage')]
+
+# One-off documents: (folder, file stem, title, institution, lines builder key)
+INFECTION_ROWS = [('HIV-1/2-Antikörper', 'negativ'), ('HBs-Antigen (Hepatitis B)', 'negativ'),
+                  ('HCV-Antikörper (Hepatitis C)', 'negativ'), ('TPHA (Syphilis)', 'negativ'),
+                  ('Chlamydia trachomatis', 'negativ')]
+
 
 
 def _num(v: float, d: int) -> str:
@@ -83,24 +121,35 @@ def _lab_series(rnd: random.Random, female: bool, n: int) -> tuple[list[Any], di
     allm0 = list(MARKERS) + ([] if female else [PSA])
     skip = {'Vitamin D (25-OH)', 'Hämatokrit', 'Eisen', 'Ferritin', 'Vitamin B12', 'Triglyceride'}
     cand = [i for i, m in enumerate(allm0) if m[0] not in skip]
-    issues = set(rnd.sample(cand, rnd.randint(2, 5)))
+    issues = set(rnd.sample(cand, rnd.randint(3, 6)))
+    first_bad = max(0, n - 3)          # an issue marker leaves its range only in the last reports
+    drift = 8.0 / max(1, n)            # the slow trend keeps its size however many visits there are
+
+    def ramp(k: int) -> float:
+        return 0.0 if k < first_bad else (k - first_bad + 1) / max(1, n - first_bad)
+
+    def series(pos: float, step: float, bad: float, keep: tuple[float, float]) -> list[float]:
+        # one marker over all visits: a healthy one stays inside `keep`, an issue one drifts out at the end
+        vals = []
+        for k in range(n):
+            f = pos + step * k + rnd.gauss(0, .04)
+            vals.append(min(keep[1], max(keep[0], f)) + bad * ramp(k))
+        return vals
+
     out = {}
     allm = list(MARKERS) + ([] if female else [PSA])
     for i, (name, unit, lo, hi, kind, dec) in enumerate(allm):
         lo, hi = _pick(lo, female), _pick(hi, female)
+        issue = i in issues
         if kind == 'range':
-            span = hi - lo
-            pos = rnd.gauss(.45, .2) + (rnd.choice((-.7, 1.5)) if i in issues else 0)
-            step = rnd.gauss(0, .07)
-            vals = [lo + span * (pos + step * k + rnd.gauss(0, .04)) for k in range(n)]
+            f = series(rnd.gauss(.45, .17), rnd.gauss(0, .07) * drift, (rnd.choice((-.7, 1.4)) if issue else 0), (.08, .92))
+            vals = [lo + (hi - lo) * x for x in f]
         elif kind == 'upper':
-            pos = rnd.gauss(.7, .2) + (.6 if i in issues else 0)
-            step = rnd.gauss(-.03, .06)
-            vals = [hi * (pos + step * k + rnd.gauss(0, .04)) for k in range(n)]
+            f = series(rnd.gauss(.62, .15), rnd.gauss(-.03, .06) * drift, (.65 if issue else 0), (.2, .93))
+            vals = [hi * x for x in f]
         else:
-            pos = rnd.gauss(1.3, .25) - (.5 if i in issues else 0)
-            step = rnd.gauss(0, .05)
-            vals = [lo * (pos + step * k + rnd.gauss(0, .04)) for k in range(n)]
+            f = series(rnd.gauss(1.45, .2), rnd.gauss(0, .05) * drift, (-.55 if issue else 0), (1.07, 2.0))
+            vals = [lo * x for x in f]
         out[i] = [max(v, 0.05 if dec else 1) for v in vals]
     return allm, out
 
@@ -180,9 +229,112 @@ def _apple_xml(rnd: random.Random, female: bool, dob: dt.date, h_m: float, w0: f
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<HealthData locale="de_DE">\n' + me + '\n' + '\n'.join(R) + '\n</HealthData>\n').encode('utf-8')
 
 
+
+def _photos(rnd: random.Random, dest: Path, today: dt.date, n: int) -> None:
+    """A handful of invented 'phone photos' so the record archive has a photo lane. Skipped if Pillow is missing."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return
+    out = dest / 'Fotos'
+    out.mkdir(parents=True, exist_ok=True)
+    for _ in range(n):
+        day = today - dt.timedelta(days=rnd.randint(5, 6 * 365))
+        w, h = 640, 480
+        base = (rnd.randint(40, 170), rnd.randint(40, 170), rnd.randint(40, 170))
+        img = Image.new('RGB', (w, h), base)
+        dr = ImageDraw.Draw(img)
+        for _b in range(rnd.randint(6, 14)):           # soft invented shapes - no real content
+            x, y = rnd.randint(0, w), rnd.randint(0, h)
+            r = rnd.randint(20, 140)
+            c = tuple(min(255, max(0, v + rnd.randint(-60, 60))) for v in base)
+            dr.ellipse([x - r, y - r, x + r, y + r], fill=c)
+        img.save(out / ('Foto_%s_%04d.jpg' % (day.isoformat(), rnd.randint(1, 9999))), quality=70)
+
+
+def _extras(rnd: random.Random, dest: Path, who: str, today: dt.date) -> None:
+    """Invented imaging, vaccination, dental, sleep, therapy, care, legal and info papers."""
+    def day_back(a: int, b: int) -> dt.date:
+        return today - dt.timedelta(days=rnd.randint(a, b))
+
+    # imaging reports
+    for stem, inst, title, lines in rnd.sample(IMAGING, rnd.randint(3, len(IMAGING))):
+        d = day_back(60, 9 * 365)
+        _text_pdf(dest / 'Bildgebung' / ('%s_%s.pdf' % (stem, d.isoformat())), '%s - %s' % (title, inst), [
+            who, 'Untersuchungsdatum: ' + d.strftime('%d.%m.%Y'), ''] + lines + [
+            '', 'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST)), 'Fachärztin / Facharzt für Radiologie'])
+
+    # vaccination certificates
+    for vacc, product in rnd.sample(VACCINES, rnd.randint(3, len(VACCINES))):
+        d = day_back(30, 12 * 365)
+        _text_pdf(dest / 'Impfungen' / ('Impfbescheinigung_%s_%s.pdf' % (vacc.split()[0].replace('/', ''), d.isoformat())),
+                  'Impfbescheinigung - Hausarztpraxis Dr. med. Anna Testfeld', [
+            who, 'Impfdatum: ' + d.strftime('%d.%m.%Y'), '', 'Impfung: ' + vacc, 'Impfstoff: ' + product,
+            'Chargennummer: %s%04d' % (rnd.choice('ABCDEFGH'), rnd.randint(1, 9999)), '',
+            'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST))])
+
+    # dental check-ups
+    for _ in range(rnd.randint(2, 4)):
+        d = day_back(40, 8 * 365)
+        _text_pdf(dest / 'Zahnarzt' / ('Zahnarzt_Kontrolle_%s.pdf' % d.isoformat()), 'Zahnarztpraxis Musterstadt - Kontrolle', [
+            who, 'Datum: ' + d.strftime('%d.%m.%Y'), '', 'PSI-Werte: 1 / 1 / 2 / 1 / 2 / 1',
+            'Beurteilung: Leichte Zahnfleischentzündung im Seitenzahnbereich, Zahnreinigung empfohlen.',
+            'Nächste Kontrolle in 6 Monaten.', '', 'Dr. med. dent. Peter Probe'])
+
+    # sleep report
+    d = day_back(200, 6 * 365)
+    _text_pdf(dest / 'Schlaf' / ('Schlafzentrum_Bericht_%s.pdf' % d.isoformat()), 'Schlafzentrum Musterstadt - Bericht', [
+        who, 'Messnacht: ' + d.strftime('%d.%m.%Y'), '', 'Apnoe-Hypopnoe-Index (AHI): %d/h' % rnd.randint(6, 14),
+        'Mittlere Sauerstoffsättigung: %d %%' % rnd.randint(92, 96),
+        'Beurteilung: Leichte obstruktive Schlafapnoe, Gewichtsreduktion und Seitenlage empfohlen.', '',
+        'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST))])
+
+    # physiotherapy report
+    d = day_back(30, 5 * 365)
+    _text_pdf(dest / 'Therapie' / ('Physiotherapie_Bericht_%s.pdf' % d.isoformat()), 'Physiotherapie Beispiel GmbH - Bericht', [
+        who, 'Datum: ' + d.strftime('%d.%m.%Y'), '', 'Verordnung: 6x Manuelle Therapie, Rücken.',
+        'Beurteilung: Beweglichkeit der Lendenwirbelsäule deutlich gebessert, Übungsprogramm für zu Hause.', '',
+        'Physiotherapie Beispiel GmbH'])
+
+    # care / Pflege
+    d = day_back(100, 7 * 365)
+    _text_pdf(dest / 'Pflege' / ('Pflege_Beratungsbesuch_%s.pdf' % d.isoformat()), 'Pflegedienst Musterstadt', [
+        who, 'Datum: ' + d.strftime('%d.%m.%Y'), '', 'Beratungsbesuch nach § 37 Abs. 3 SGB XI.',
+        'Alltag selbstständig, kein Unterstützungsbedarf festgestellt.', '', 'Pflegedienst Musterstadt'])
+
+    # legal / official certificate
+    d = day_back(100, 10 * 365)
+    _text_pdf(dest / 'Dokumente' / ('Bescheinigung_Fahrerlaubnis_%s.pdf' % d.isoformat()),
+              'Ärztliche Bescheinigung - Hausarztpraxis Dr. med. Anna Testfeld', [
+        who, 'Datum: ' + d.strftime('%d.%m.%Y'), '',
+        'Bescheinigung über die gesundheitliche Eignung zum Führen von Kraftfahrzeugen.',
+        'Sehvermögen und Allgemeinzustand geprüft.', '', 'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST))])
+
+    # info leaflet
+    d = day_back(100, 4 * 365)
+    _text_pdf(dest / 'Info' / ('Ratgeber_Pollenflugkalender_%s.pdf' % d.isoformat()), 'Ratgeber - Pollenflugkalender', [
+        'Pollenflugkalender für das Jahr %d.' % d.year, '', 'Hasel und Erle: Februar bis April.',
+        'Birke: April bis Mai.', 'Gräser: Mai bis August.', 'Beifuß und Ambrosia: Juli bis September.'])
+
+    # prescription
+    d = day_back(20, 3 * 365)
+    _text_pdf(dest / 'Rezepte' / ('Rezept_%s.pdf' % d.isoformat()), 'Rezept - Hausarztpraxis Dr. med. Anna Testfeld', [
+        who, 'Datum: ' + d.strftime('%d.%m.%Y'), '', 'Rp. Ibuprofen 400 mg, N1, 1-1-1 bei Bedarf.', '',
+        'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST))])
+
+    # genetics report (haemochromatosis gene, a common harmless carrier result)
+    d = day_back(300, 9 * 365)
+    variant, zyg = rnd.choice([('H63D', 'heterozygot'), ('C282Y', 'heterozygot'), ('H63D', 'homozygot'), ('S65C', 'heterozygot')])
+    _text_pdf(dest / 'Labor' / ('Laborbefund_Genetik_%s.pdf' % d.isoformat()), 'Humangenetik - Muster-Labor Beispielstadt', [
+        who, 'Eingangsdatum: ' + d.strftime('%d.%m.%Y'), '', 'Untersuchung: HFE-Gen (Hämochromatose).',
+        'Ergebnis: Variante %s %s nachgewiesen.' % (variant, zyg),
+        'Beurteilung: %s Anlageträger für %s, klinisch meist ohne Bedeutung.' % (zyg.capitalize(), variant), '',
+        'Dr. rer. nat. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST)), 'Fachhumangenetik'])
+
+
 def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
     """Write the demo files into dest. Random person unless seed is given (same seed, same person).
-    Returns {'name', 'sex', 'dob', 'root', 'weight_kg'}."""
+    Returns {'name', 'sex', 'dob', 'root', 'weight_kg', 'weight_date'}."""
     rnd = random.Random(seed)
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
@@ -197,12 +349,13 @@ def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
     w0 = round(bmi * h_m * h_m, 1)
     who = 'Patient%s: %s, geb. %s, %s' % ('in' if female else '', name, dob.strftime('%d.%m.%Y'), 'weiblich' if female else 'männlich')
 
-    # lab reports: 7-9 visits over about 5 years, the last one 3-10 weeks ago
-    nvis = rnd.randint(7, 9)
+    # lab reports: 13-17 visits over about 16 years, the last one 3-10 weeks ago
+    nvis = rnd.randint(13, 17)
     last = today - dt.timedelta(days=rnd.randint(20, 70))
-    gap = 5 * 365 // nvis
+    gap = 16 * 365 // nvis
     visits = sorted(last - dt.timedelta(days=gap * i + rnd.randint(-40, 40)) for i in range(nvis))
     allm, series = _lab_series(rnd, female, nvis)
+    infect_on = set(rnd.sample(range(nvis), min(nvis, rnd.randint(2, 3))))
     for vi, day in enumerate(visits):
         rows = []
         for i, (mname, unit, lo, hi, kind, dec) in enumerate(allm):
@@ -212,12 +365,14 @@ def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
             ref = ('%s - %s' % (_num(lo_, dec), _num(hi_, dec)) if kind == 'range' else
                    '< ' + _num(hi_, dec) if kind == 'upper' else '> ' + _num(lo_, dec))
             rows.append([mname, _num(series[i][vi], dec), unit, ref])
+        if vi in infect_on:      # infection screening comes with a few of the visits
+            rows += [[nm, res, '', 'negativ'] for nm, res in INFECTION_ROWS]
         _lab_pdf(dest / 'Labor' / ('Laborbefund_%s.pdf' % day.isoformat()), who, day, rows)
 
     # doctor letters
-    docs = rnd.sample(DIAGNOSES, rnd.randint(2, 4))
+    docs = rnd.sample(DIAGNOSES, rnd.randint(7, 11))
     for icd, text, finding in docs:
-        day = today - dt.timedelta(days=rnd.randint(40, 1700))
+        day = today - dt.timedelta(days=rnd.randint(40, 5000))
         dr = 'Dr. med. %s %s' % (rnd.choice(DOC_FIRST), rnd.choice(DOC_LAST))
         _text_pdf(dest / 'Arztbriefe' / ('Arztbrief_%s_%s.pdf' % (icd.replace('.', ''), day.isoformat())), 'Arztbrief - Klinikum Musterstadt', [
             who, 'Datum: ' + day.strftime('%d.%m.%Y'), '',
@@ -225,21 +380,25 @@ def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
             '%s G | %s' % (icd, text), '', finding, '', 'Mit freundlichen Grüßen', dr, 'Fachärztin / Facharzt für Innere Medizin'])
 
     # invoices
-    for k in range(rnd.randint(4, 7)):
+    for k in range(rnd.randint(7, 11)):
         inst, what, qty, (p0, p1) = rnd.choice(INVOICES)
-        day = today - dt.timedelta(days=rnd.randint(10, 1500))
+        day = today - dt.timedelta(days=rnd.randint(10, 3200))
         unit_p = round(rnd.uniform(p0, p1), 2)
         total = round(unit_p * qty, 2)
         _text_pdf(dest / 'Rechnungen' / ('Rechnung_%s_%s.pdf' % (inst.split()[0], day.isoformat())), inst, [
             'Rechnung Nr. %d-%04d' % (day.year, rnd.randint(1, 9999)), 'Datum: ' + day.strftime('%d.%m.%Y'), who, '',
             '%dx %s à %s €' % (qty, what, _num(unit_p, 2)), '', 'Gesamtbetrag: %s €' % _num(total, 2)])
 
+    _extras(rnd, dest, who, today)
+    _photos(rnd, dest, today, rnd.randint(10, 18))
+
     # Apple Health export (about 14 months of daily data)
     xml = _apple_xml(rnd, female, dob, h_m, w0, 420, today)
     (dest / 'Apple Health').mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(dest / 'Apple Health' / 'export.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('apple_health_export/export.xml', xml)
-    return {'name': name, 'sex': 'female' if female else 'male', 'dob': dob.isoformat(), 'root': str(dest), 'weight_kg': w0}
+    return {'name': name, 'sex': 'female' if female else 'male', 'dob': dob.isoformat(), 'root': str(dest),
+            'weight_kg': w0, 'weight_date': (today - dt.timedelta(days=rnd.randint(1, 20))).isoformat()}
 
 
 if __name__ == '__main__':
