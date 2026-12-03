@@ -8,6 +8,7 @@ import os
 import re
 import zipfile
 from pathlib import Path
+from . import scale
 from hvscan.common import APPLE_PARSER_VERSION, log, READ_ERRORS, AUDIO_EXT, CFG_FILE, DATA_DIR, PROJECT_DIR, IMG_EXT, Rec, SKIP_DIRS, SKIP_EXT, iso, load_json, log_failure, save_json, set_scan_status, sha1_file
 from hvscan.readers import apple_health, exif_date, mp3_info, read_docx, read_eml, read_office_xml, read_pdf, read_rtf, read_xlsx, render_pdf_pages, run_ocr
 
@@ -159,6 +160,10 @@ def read_content(p: Path, ext: str, st: os.stat_result) -> Rec:
     elif ext in ('.txt', '.htm', '.html', '.xml', '.csv', '.json', '.md', '.log', '.ini', '.inf', '.vcf', '.ics') and st.st_size < 2_000_000 and p.name.lower() not in ('export.xml', 'export_cda.xml'):
         t = p.read_text(encoding='utf-8', errors='ignore')
         c['text'] = html.unescape(re.sub(r'<[^>]+>', ' ', t)) if ext in ('.htm', '.html', '.xml') else t
+        if ext == '.csv':
+            rows = scale.read_csv_text(t)       # [] for every CSV that is not a smart-scale export
+            if rows:
+                c['scale'] = rows
     elif ext == '.zip':
         if read_zip(p, c, 'read_content'):
             c['apple_v'] = APPLE_PARSER_VERSION      # the export was just parsed: apple_refresh must not read it again

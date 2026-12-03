@@ -73,6 +73,20 @@ MARKER_SPECS: dict[str, MarkerSpec] = {
     'qtc':      MarkerSpec('ECG: QTc (corrected)', 'ECG', 'ms', [r'^qtc\b(?!.?disp)'], {}, 'ecg'),
     'ecg_hr':   MarkerSpec('ECG: heart rate', 'ECG', 'bpm', [r'^mittelwert'], {}, 'ecg'),
     'ifob':     MarkerSpec('Stool blood test (iFOBT)', 'Screening', 'ng/ml', [r'ifob', r'stuhltest'], {}, None),
+    # Body composition from a smart scale (app/hvscan/scale.py reads the CSV and names the key itself).
+    # alias_patterns is empty on purpose: these names must never be matched inside a lab report,
+    # where "Protein" or "Wasser" means something else.
+    'bc_weight':     MarkerSpec('Weight (scale)', 'Body composition', 'kg', [], {'g': 0.001, 'lb': 0.45359, 'lbs': 0.45359}, None),
+    'bc_bmi':        MarkerSpec('BMI (scale)', 'Body composition', '', [], {}, None),
+    'bc_fat_pct':    MarkerSpec('Body fat', 'Body composition', '%', [], {}, None),
+    'bc_fat_kg':     MarkerSpec('Fat mass', 'Body composition', 'kg', [], {'g': 0.001}, None),
+    'bc_muscle_pct': MarkerSpec('Muscle share', 'Body composition', '%', [], {}, None),
+    'bc_muscle_kg':  MarkerSpec('Muscle mass', 'Body composition', 'kg', [], {'g': 0.001}, None),
+    'bc_water_pct':  MarkerSpec('Body water', 'Body composition', '%', [], {}, None),
+    'bc_bone_kg':    MarkerSpec('Bone mass', 'Body composition', 'kg', [], {'g': 0.001}, None),
+    'bc_visc':       MarkerSpec('Visceral fat index', 'Body composition', '', [], {}, None),
+    'bc_bmr':        MarkerSpec('Basal metabolic rate', 'Body composition', 'kcal', [], {}, None),
+    'bc_protein_pct': MarkerSpec('Protein share (scale)', 'Body composition', '%', [], {}, None),
 }
 
 # qualitative tests (result is text like negative / positive)
@@ -147,6 +161,9 @@ PLAUSIBLE_RANGE = {
     'plt': (20, 1500), 'mpv': (5, 15), 'neut_p': (15, 95), 'lymph_p': (3, 80), 'mono_p': (0.5, 30),
     'eos_p': (0, 30), 'baso_p': (0, 5), 'retic': (0.1, 10), 'u_sg': (1.0, 1.06), 'u_ph': (4, 9.5),
     'qrs': (50, 200), 'pq': (80, 400), 'qt': (250, 600), 'qtc': (300, 600), 'ecg_hr': (30, 200), 'ifob': (0, 5000),
+    'bc_weight': (25, 300), 'bc_bmi': (10, 70), 'bc_fat_pct': (2, 70), 'bc_fat_kg': (1, 150),
+    'bc_muscle_pct': (10, 80), 'bc_muscle_kg': (5, 100), 'bc_water_pct': (25, 80), 'bc_bone_kg': (0.5, 8),
+    'bc_visc': (1, 60), 'bc_bmr': (500, 5000), 'bc_protein_pct': (5, 35),
 }
 EXTRA_SCALE_FACTORS = {'hgb': [0.1, 1.611], 'mchc': [0.1, 1.611], 'mch': [16.11], 'hct': [100.0], 'alt': [60.0], 'ast': [60.0],
          'ggt': [60.0], 'ap': [60.0], 'ldh': [60.0], 'crea': [1 / 88.4], 'glucose': [18.016],

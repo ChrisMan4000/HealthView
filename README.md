@@ -6,7 +6,7 @@
 
 <br>
 
-<img src="docs/images/dashboard.png" alt="HealthView dashboard (invented demo patient)" width="920">
+<a href="docs/images/full/dashboard.png" title="Open the full-size picture"><img src="docs/images/dashboard.png" alt="HealthView dashboard (invented demo patient)" width="920"></a>
 
 <br><br>
 
@@ -33,9 +33,12 @@ I am **not a software developer**. HealthView was built together with an AI assi
 
 | | |
 |---|---|
-| 🔎 **Automatic scan** | Point HealthView at one or **several folders** (add more any time in Settings). It reads PDFs, photos, scans (OCR), Excel files and the Apple Health `export.zip`, including subfolders and ZIP archives. |
+| 🔎 **Automatic scan** | Point HealthView at one or **several folders** (add more any time in Settings). It reads PDFs, photos, scans (OCR), Excel files, smart-scale CSV exports and the Apple Health `export.zip`, including subfolders and ZIP archives. |
 | 🧬 **Lab trends** | Every lab value over time, with its reference range, a plain-language note and a link to read more. |
 | ⚠️ **Attention list** | Latest values outside the range, sorted by how far out they are. |
+| 🩺 **Doctor report** | One printable A4 PDF for your next appointment: who you are, what is out of range, every current value, your diagnoses and your latest records. German or English. Built on your PC. |
+| ⚖️ **Ranges for you** | Where a report prints no range, HealthView uses a typical range for **your sex and age** - haemoglobin, ferritin, iron, HDL, GGT, ALT, AST, creatinine and uric acid differ between men and women, PSA rises with age. A range on your own report always wins. |
+| 🪣 **Smart scale** | Drop the CSV from your scale app (Withings, Renpho, Zepp Life, Beurer, Garmin Index, Eufy, Tanita, Omron) into the folder: weight, body fat, muscle, water, bone and BMI become trends like any lab value. |
 | 🫀 **3D body map** | A transparent body with your findings pinned to the matching organs. |
 | 🗓️ **Timeline** | All records on one time axis. Zoom, drag, click to open the document. |
 | 🏥 **Providers and costs** | Which doctors, labs and clinics are in your files, and what the bills added up to. |
@@ -48,19 +51,19 @@ I am **not a software developer**. HealthView was built together with an AI assi
 
 <div align="center">
 
-<img src="docs/images/labs.png" alt="Lab trends" width="760">
+<a href="docs/images/full/labs.png" title="Open the full-size picture"><img src="docs/images/labs.png" alt="Lab trends" width="760"></a>
 
 <br><br>
 
-<img src="docs/images/attention.png" alt="Attention list" width="460">&nbsp;&nbsp;<img src="docs/images/core.png" alt="Biometric core" width="360">
+<a href="docs/images/full/attention.png" title="Open the full-size picture"><img src="docs/images/attention.png" alt="Attention list" width="460"></a>&nbsp;&nbsp;<a href="docs/images/full/core.png" title="Open the full-size picture"><img src="docs/images/core.png" alt="Biometric core" width="360"></a>
 
 <br><br>
 
-<img src="docs/images/providers.png" alt="Providers and costs" width="760">
+<a href="docs/images/full/providers.png" title="Open the full-size picture"><img src="docs/images/providers.png" alt="Providers and costs" width="760"></a>
 
 <br><br>
 
-<img src="docs/images/phone.png" alt="Phone layout" width="300">
+<a href="docs/images/full/phone.png" title="Open the full-size picture"><img src="docs/images/phone.png" alt="Phone layout" width="300"></a>
 
 </div>
 
@@ -94,6 +97,8 @@ powershell -ExecutionPolicy Bypass -File .\install-healthview.ps1 -HealthFolder 
 
 - **Chat box:** install LM Studio and download any chat model (Gemma 4 is a good start). HealthView uses the model you have loaded in LM Studio. If none is loaded, it starts the local server and loads one when you click the chat box. When you close the tab, it stops only what it started. Set `HV_LLM_MODEL` to force one model.
 - **Zip passwords:** if your ZIP archives are protected, list the passwords in `healthview-config.json` (`zip_passwords`).
+- **Sex, date of birth and height:** set them in **Settings > Profile**. Without them HealthView guesses from your documents, and the typical lab ranges fall back to the adult-male ones.
+- **Smart scale:** export the CSV from your scale app and save it anywhere in your health folder, then scan again. German and English column names work, `;` or `,` separated, comma or dot decimals, kg or lb.
 
 ## 🌐 Privacy and safety
 
@@ -120,7 +125,7 @@ Windows **Settings > Apps > HealthView > Uninstall**. This removes the program, 
 
 <img src="docs/images/desloppify-scorecard.png" alt="desloppify scorecard" width="560">
 
-HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desloppify), an open-source tool that scans a code base for dead code, duplication, unclear names, weak error handling and other quality problems, and gives it a score from 0 to 100. The strict score of this project went from **23.6 to 79.6** (review of 30 November 2026). It comes with 269 automated tests and a clean `mypy` check. The score is a rough guide to code quality, not a promise that the software has no bugs.
+HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desloppify), an open-source tool that scans a code base for dead code, duplication, unclear names, weak error handling and other quality problems, and gives it a score from 0 to 100. The strict score of this project went from **23.6 to 79.6** (review of 30 November 2026). It comes with 317 automated tests and a clean `mypy` check. The score is a rough guide to code quality, not a promise that the software has no bugs.
 
 ## 📜 License and thanks
 
@@ -141,4 +146,7 @@ HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desl
 - **DEMO:** Noch keine Dateien? Auf dem Sperrbildschirm **DEMO** klicken. Es erscheint eine frei erfundene Beispielperson.
 - **Chat-Box (optional):** mit lokalem LM Studio und dem Modell, das Sie dort gewählt haben. Ihre Fragen verlassen den PC nicht.
 - **Deinstallation:** *Einstellungen > Apps > HealthView*. Ihre Gesundheitsdateien bleiben unberührt.
+- **Arztbericht (PDF):** Das Dokument-Symbol oben erzeugt einen druckbaren A4-Bericht für den nächsten Termin: Stammdaten, Werte außerhalb des Bereichs (stärkste zuerst), alle aktuellen Laborwerte nach Körpersystem, Körperzusammensetzung, Diagnosen (ICD-10) und die letzten Unterlagen. Deutsch oder Englisch, je nach DE/EN-Schalter. Alles wird auf Ihrem PC erstellt.
+- **Bereiche nach Geschlecht und Alter:** Steht auf Ihrem Befund ein Bereich, gilt dieser. Sonst nutzt HealthView einen typischen Bereich für Ihr Geschlecht und Alter (z. B. Hämoglobin, Ferritin, Eisen, HDL, GGT, ALT, AST, Kreatinin, Harnsäure; PSA steigt mit dem Alter). Geschlecht, Geburtsdatum und Größe in **Einstellungen > Profil** setzen.
+- **Körperwaage:** CSV-Export Ihrer Waagen-App (Withings, Renpho, Zepp Life, Beurer, Garmin Index, Eufy, Tanita, Omron) in den Gesundheitsordner legen. Gewicht, Körperfett, Muskeln, Wasser, Knochen und BMI werden zu Verläufen.
 - **Sprache:** Die Oberfläche ist auf Deutsch und Englisch. Die Taste **DE / EN** oben (neben dem Schloss) wechselt die Sprache.

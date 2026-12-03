@@ -22,6 +22,7 @@ class How(str, Enum):
     PDF = 'pdf'
     OCR = 'ocr'
     XLSX = 'xlsx'
+    CSV = 'csv'        # body-composition rows from a smart-scale CSV (hvscan/scale.py)
 
 
 class DateSrc(str, Enum):

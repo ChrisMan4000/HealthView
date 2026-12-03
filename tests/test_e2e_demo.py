@@ -42,7 +42,7 @@ class DemoScanTests(unittest.TestCase):
         cls.r1, cls.d1 = scan_once(cls.files, cls.tmp / 'out1', cls.cfg, 1)
 
     def test_demo_patient_is_described(self):
-        self.assertEqual(set(self.info), {'name', 'sex', 'dob', 'root', 'weight_kg'})
+        self.assertEqual(set(self.info), {'name', 'sex', 'dob', 'root', 'weight_kg', 'weight_date'})
         self.assertIn(self.info['sex'], ('male', 'female'))
 
     def test_scan_succeeds_and_finds_the_demo_files(self):

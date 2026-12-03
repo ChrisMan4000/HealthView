@@ -150,7 +150,32 @@ window.HV_DE = {
   'Urine specific gravity': 'Urin: spezifisches Gewicht', 'Urine pH': 'Urin-pH', 'ECG: QRS duration': 'EKG: QRS-Dauer', 'ECG: PQ interval': 'EKG: PQ-Intervall', 'ECG: QT interval': 'EKG: QT-Intervall', 'ECG: QTc (corrected)': 'EKG: QTc (korrigiert)',
   'ECG: heart rate': 'EKG: Herzfrequenz', 'Stool blood test (iFOBT)': 'Stuhltest auf Blut (iFOBT)', 'Blood pressure': 'Blutdruck', 'Blood glucose': 'Blutzucker',
   /* ---- install text */
-  'FLOOR': 'STOCKWERK', 'KM': 'KM', 'KCAL': 'KCAL', 'BPM': 'BPM'
+  'FLOOR': 'STOCKWERK', 'KM': 'KM', 'KCAL': 'KCAL', 'BPM': 'BPM',
+  /* ---- doctor report (PDF) */
+  'DOCTOR REPORT': 'ARZTBERICHT',
+  'Doctor report: one printable PDF for your next appointment': 'Arztbericht: eine druckbare PDF für Ihren nächsten Termin',
+  'ONE PRINTABLE PDF FOR YOUR NEXT APPOINTMENT // BUILT ON THIS PC, NOTHING IS SENT ANYWHERE': 'EINE DRUCKBARE PDF FÜR IHREN NÄCHSTEN TERMIN // AUF DIESEM PC ERSTELLT, NICHTS WIRD VERSENDET',
+  'Who you are: name, date of birth and age, sex, height, weight, BMI, blood group.': 'Wer Sie sind: Name, Geburtsdatum und Alter, Geschlecht, Größe, Gewicht, BMI, Blutgruppe.',
+  'Values out of range first, worst one at the top.': 'Werte außerhalb des Bereichs zuerst, der stärkste oben.',
+  'Every current lab value, grouped by body system.': 'Alle aktuellen Laborwerte, nach Körpersystem gruppiert.',
+  'Body composition from your scale, with the change since the first weighing.': 'Körperzusammensetzung von Ihrer Waage, mit der Änderung seit der ersten Wiegung.',
+  'Diagnoses (ICD-10) and your most recent records.': 'Diagnosen (ICD-10) und Ihre letzten Unterlagen.',
+  'THE RANGE PRINTED ON YOUR OWN LAB REPORT IS USED FIRST. WHERE THERE IS NONE, A TYPICAL RANGE FOR YOUR SEX AND AGE IS USED - SET THOSE IN SETTINGS > PROFILE. GENERAL INFORMATION, NOT A DIAGNOSIS.': 'ZUERST GILT DER BEREICH, DER AUF IHREM EIGENEN LABORBEFUND STEHT. WO KEINER STEHT, WIRD EIN TYPISCHER BEREICH FÜR IHR GESCHLECHT UND ALTER GENUTZT - BEIDES IN EINSTELLUNGEN > PROFIL SETZEN. ALLGEMEINE INFORMATION, KEINE DIAGNOSE.',
+  'DOWNLOAD PDF': 'PDF HERUNTERLADEN', 'BUILDING...': 'WIRD ERSTELLT...', 'SAVED // ': 'GESPEICHERT // ',
+  'no scan yet': 'noch kein Scan', 'the PDF report needs reportlab: pip install --target libs reportlab': 'der PDF-Bericht braucht reportlab: pip install --target libs reportlab',
+  /* ---- profile: sex, birth date, height */
+  'DATE OF BIRTH': 'GEBURTSDATUM', 'HEIGHT (CM)': 'GRÖSSE (CM)',
+  'NOW TAKEN FROM YOUR FILES: ': 'AKTUELL AUS IHREN DATEIEN: ', 'NOW READ FROM YOUR FILES: ': 'AKTUELL AUS IHREN DATEIEN GELESEN: ',
+  'TYPICAL LAB RANGES DIFFER BETWEEN MEN AND WOMEN AND WITH AGE (E.G. HAEMOGLOBIN, FERRITIN, CREATININE, PSA). A RANGE PRINTED ON YOUR OWN LAB REPORT ALWAYS WINS.': 'TYPISCHE LABORBEREICHE SIND BEI MÄNNERN UND FRAUEN UND JE NACH ALTER UNTERSCHIEDLICH (Z. B. HÄMOGLOBIN, FERRITIN, KREATININ, PSA). EIN BEREICH AUF IHREM EIGENEN BEFUND GILT IMMER VORRANGIG.',
+  /* ---- sex- and age-specific range labels (app/hvscan/ranges.py) */
+  'TYPICAL RANGE (WOMEN)': 'TYPISCHER BEREICH (FRAU)', 'TYPICAL RANGE (UNDER 50)': 'TYPISCHER BEREICH (UNTER 50)',
+  'TYPICAL RANGE (50-59)': 'TYPISCHER BEREICH (50-59)', 'TYPICAL RANGE (60-69)': 'TYPISCHER BEREICH (60-69)',
+  'TYPICAL RANGE (70+)': 'TYPISCHER BEREICH (70+)', 'TYPICAL RANGE (AGE 60+)': 'TYPISCHER BEREICH (AB 60)',
+  /* ---- body composition from a smart scale (app/hvscan/scale.py) */
+  'Body composition': 'Körperzusammensetzung', 'Weight (scale)': 'Gewicht (Waage)', 'BMI (scale)': 'BMI (Waage)',
+  'Body fat': 'Körperfett', 'Fat mass': 'Fettmasse', 'Muscle share': 'Muskelanteil', 'Muscle mass': 'Muskelmasse',
+  'Body water': 'Körperwasser', 'Bone mass': 'Knochenmasse', 'Visceral fat index': 'Viszeralfett-Index',
+  'Basal metabolic rate': 'Grundumsatz', 'Protein share (scale)': 'Proteinanteil (Waage)'
 };
 /* number patterns: [regex, replacement] */
 window.HV_DE_RX = [
