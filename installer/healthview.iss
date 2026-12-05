@@ -58,7 +58,7 @@ english.Starting=Starting the setup script...
 english.Continuing=Programs installed. Continuing in a fresh process...
 english.Launch=Start HealthView now
 english.FinishOk=HealthView is installed.%n%n1. Double-click the HealthView icon on your desktop.%n2. Choose a 4-digit PIN the first time. Nobody without the PIN sees your data.%n3. No files yet? Click DEMO on the lock screen to look around with an invented patient.%n%nHealthView is not a medical device. It does not diagnose. Talk to your doctor about your results.
-english.FinishFail=The setup script ended with code %1.%n%nDetails: %2%n%nMost often the internet was missing or blocked. Run this installer again, or see the README (Troubleshooting).
+english.FinishFail=The setup script ended with code %1.%n%nOpen this log - its last lines name the real cause:%n%2%n%nUsual causes: no Python 3.10+ on this PC, no internet, or Windows refused the Python folder link. Running this installer a second time fixes most of them. Otherwise see the README (Troubleshooting).
 german.FolderTitle=Ihre Gesundheitsordner
 german.FolderDesc=In welchem Ordner liegen Ihre Laborbefunde, Arztbriefe und Scans?
 german.FolderText=HealthView liest diese Ordner mit allen Unterordnern (PDF, Fotos, Scans, Excel, Apple-Health export.zip). Fügen Sie mehrere hinzu, wenn Ihre Dateien verteilt liegen. Es wird nur gelesen: Ihre Dateien werden nie verändert, verschoben oder hochgeladen.
@@ -76,7 +76,7 @@ german.Starting=Setup-Skript wird gestartet...
 german.Continuing=Programme installiert. Weiter in einem frischen Prozess...
 german.Launch=HealthView jetzt starten
 german.FinishOk=HealthView ist installiert.%n%n1. Doppelklick auf das HealthView-Symbol auf dem Desktop.%n2. Beim ersten Start eine 4-stellige PIN wählen. Ohne PIN sieht niemand Ihre Daten.%n3. Noch keine Dateien? Auf dem Sperrbildschirm DEMO klicken, dann sehen Sie einen erfundenen Patienten.%n%nHealthView ist kein Medizinprodukt und stellt keine Diagnose. Besprechen Sie Ihre Werte mit Ihrer Ärztin oder Ihrem Arzt.
-german.FinishFail=Das Setup-Skript endete mit Code %1.%n%nDetails: %2%n%nMeist fehlte das Internet oder es war blockiert. Starten Sie dieses Setup erneut oder lesen Sie die README (Fehlersuche).
+german.FinishFail=Das Setup-Skript endete mit Code %1.%n%nÖffnen Sie dieses Protokoll - die letzten Zeilen nennen die wirkliche Ursache:%n%2%n%nHäufige Ursachen: kein Python 3.10+ auf diesem PC, kein Internet, oder Windows hat die Verknüpfung des Python-Ordners abgelehnt. Ein zweiter Lauf dieses Setups behebt die meisten davon. Sonst lesen Sie die README (Fehlersuche).
 
 [Files]
 Source: "..\*"; DestDir: "{app}"; Excludes: "installer,docs,data,data-demo,.venv,python,.git,.github,*.exe,__pycache__,*.pyc,healthview-pin.json,healthview-config.json"; Flags: recursesubdirs createallsubdirs

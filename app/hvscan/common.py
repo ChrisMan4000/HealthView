@@ -44,7 +44,7 @@ APPLE_PARSER_VERSION = 3
 TMP_DIR = DATA_DIR / 'tmp'
 SKIP_EXT = {'.dll', '.exe', '.config', '.manifest', '.nlp', '.cch', '.chm', '.vxd', '.scc', '.rsm',
             '.registry', '.localgac', '.xsl', '.ico', '.lnk', '.ini', '.db', '.tmp', '.ds_store'}
-IMG_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.tif', '.tiff', '.bmp', '.gif', '.webp'}
+IMG_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.tif', '.tiff', '.bmp', '.gif', '.webp', '.jfif'}
 AUDIO_EXT = {'.mp3', '.m4a', '.wav', '.aac'}
 VIDEO_EXT = {'.mov', '.mp4', '.avi'}
 SKIP_DIRS = {'dcsview', '$recycle.bin', 'node_modules', '__pycache__', '.git', 'docs-images', 'books'}
