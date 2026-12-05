@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
+import gzip
 import hashlib
 import html
 import os
@@ -10,7 +11,8 @@ import zipfile
 from pathlib import Path
 from . import scale
 from hvscan.common import APPLE_PARSER_VERSION, log, READ_ERRORS, AUDIO_EXT, CFG_FILE, DATA_DIR, PROJECT_DIR, IMG_EXT, Rec, SKIP_DIRS, SKIP_EXT, iso, load_json, log_failure, save_json, set_scan_status, sha1_file
-from hvscan.readers import apple_health, exif_date, mp3_info, read_docx, read_eml, read_office_xml, read_pdf, read_rtf, read_xlsx, render_pdf_pages, run_ocr
+from hvscan.oldoffice import read_doc, read_msg, read_xls
+from hvscan.readers import apple_health, exif_date, mp3_info, read_docx, read_eml, read_office_xml, read_pdf, read_rtf, read_xlsx, render_pdf_pages, run_ocr, pdf_password
 
 
 # ---------------------------------------------------------------- archives (.zip): members are extracted into data\\zipx and scanned like files
@@ -25,9 +27,17 @@ pipeline to name and mark zipped files; cleared by main()."""
 ZIPLOCK: set[str] = set()
 """zip files (absolute path as str) with password-protected members that no configured zip_passwords entry opens. Filled by
 unzip_members(); pipeline marks their files `locked`; cleared by main()."""
-READER_V = 2
-REREAD = {'.mp3', '.m4a', '.wav', '.rtf', '.odt', '.ods', '.odp', '.pptx', '.eml', '.json', '.md', '.log', '.ini', '.inf', '.vcf', '.ics'}
-ZIP_OK = {'.pdf', '.docx', '.xlsx', '.xlsm', '.txt', '.csv', '.htm', '.html', '.xml'} | IMG_EXT
+READER_V = 3
+HTML_EXT = {'.htm', '.html', '.xhtml', '.xml', '.gpx', '.tcx', '.kml'}
+"""tagged formats: the tags are removed and the words kept"""
+TEXT_EXT = HTML_EXT | {'.txt', '.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.md', '.log', '.ini', '.inf', '.vcf', '.ics', '.yaml', '.yml'}
+MAIL_EXT = {'.eml', '.mht', '.mhtml'}
+OLD_EXT = {'.doc', '.xls', '.msg'}
+OFFICE_EXT = OLD_EXT | {'.docx', '.xlsx', '.xlsm', '.odt', '.ods', '.odp', '.pptx', '.rtf'}
+TEXT_MAX = 2_000_000          # characters of one text file that are kept
+TEXT_FILE_MAX = 20_000_000    # bigger text files are not opened
+REREAD = TEXT_EXT | MAIL_EXT | OLD_EXT | AUDIO_EXT | {'.rtf', '.odt', '.ods', '.odp', '.pptx', '.gz'}
+ZIP_OK = TEXT_EXT | MAIL_EXT | OFFICE_EXT | {'.pdf', '.gz'} | IMG_EXT
 ROOTS: list[Path] = []
 """All health folders of the current scan, from the settings (cfg_roots). main() fills it in place (ROOTS[:] = cfg_roots(cfg)); the list
 object itself never changes, so every module (and `scan.ROOTS`) sees the same list. The first folder keeps plain relative paths, the
@@ -133,16 +143,43 @@ def collect_files() -> tuple[list[Path], list[tuple[Path, list[Path]]]]:
     return files, studies
 
 
+def decode_text(raw: bytes) -> str:
+    """UTF-16 (Excel "Unicode text"), UTF-8, else Windows-1252 (older German exports)."""
+    if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        return raw.decode('utf-16', 'ignore')
+    try:
+        return raw.decode('utf-8-sig')
+    except UnicodeDecodeError as err:
+        if err.start >= len(raw) - 3:        # only the last character was cut off
+            return raw.decode('utf-8-sig', 'ignore')
+        return raw.decode('cp1252', 'ignore')
+
+
+def plain_text(raw: bytes, ext: str) -> str:
+    t = decode_text(raw).replace('\x00', '')
+    if ext in HTML_EXT:
+        t = html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'(?is)<(script|style)\b.*?</\1>', ' ', t)))
+    return t[:TEXT_MAX]
+
+
 def read_content(p: Path, ext: str, st: os.stat_result) -> Rec:
     """Read one file (text, tables, audio tags, zip listing, image date) into a fresh cache record."""
     c: Rec = {'rv': READER_V, 'size': st.st_size, 'mtime': st.st_mtime, 'sha1': sha1_file(p), 'text': '', 'pages': 0,
               'scanned': False, 'exif': None, 'ocr': None, 'sheets': None, 'zip': None, 'apple': None}
     if ext == '.pdf':
-        c['text'], c['pages'], c['scanned'] = read_pdf(p)
+        password = pdf_password(p)
+        if password is None:
+            c['locked'] = True
+        else:
+            c['text'], c['pages'], c['scanned'] = read_pdf(p, password)
     elif ext == '.docx':
         c['text'] = read_docx(p)
-    elif ext in ('.xlsx', '.xlsm'):
-        c['sheets'] = read_xlsx(p)
+    elif ext == '.doc':
+        c['text'] = read_doc(p)
+    elif ext == '.msg':
+        c['text'] = read_msg(p)
+    elif ext in ('.xlsx', '.xlsm', '.xls'):
+        c['sheets'] = read_xls(p) if ext == '.xls' else read_xlsx(p)
         c['text'] = '\n'.join('  '.join(str(x) for x in r if x is not None)
                               for rows in (c['sheets'] or {}).values() for r in rows)
     elif ext in ('.odt', '.ods', '.odp'):
@@ -151,17 +188,22 @@ def read_content(p: Path, ext: str, st: os.stat_result) -> Rec:
         c['text'] = read_office_xml(p, [r'ppt/slides/slide\d+\.xml'])
     elif ext == '.rtf':
         c['text'] = read_rtf(p)
-    elif ext == '.eml':
+    elif ext in MAIL_EXT:
         c['text'] = read_eml(p)
     elif ext in AUDIO_EXT:
         c['audio'] = mp3_info(p) if ext == '.mp3' else {'minutes': None}
         a_ = c['audio']
         c['text'] = ' '.join(str(a_.get(k, '')) for k in ('title', 'artist', 'album', 'comment')).strip()
-    elif ext in ('.txt', '.htm', '.html', '.xml', '.csv', '.json', '.md', '.log', '.ini', '.inf', '.vcf', '.ics') and st.st_size < 2_000_000 and p.name.lower() not in ('export.xml', 'export_cda.xml'):
-        t = p.read_text(encoding='utf-8', errors='ignore')
-        c['text'] = html.unescape(re.sub(r'<[^>]+>', ' ', t)) if ext in ('.htm', '.html', '.xml') else t
+    elif ext == '.gz':
+        inner = Path(p.stem).suffix.lower()
+        if inner in TEXT_EXT:
+            with gzip.open(p, 'rb') as fh:
+                c['text'] = plain_text(fh.read(TEXT_MAX * 2), inner)
+    elif ext in TEXT_EXT and st.st_size < TEXT_FILE_MAX and p.name.lower() not in ('export.xml', 'export_cda.xml'):
+        raw = p.read_bytes()
+        c['text'] = plain_text(raw, ext)
         if ext == '.csv':
-            rows = scale.read_csv_text(t)       # [] for every CSV that is not a smart-scale export
+            rows = scale.read_csv_text(decode_text(raw))       # [] for every CSV that is not a smart-scale export
             if rows:
                 c['scale'] = rows
     elif ext == '.zip':
@@ -209,6 +251,13 @@ def apple_refresh(p: Path, ext: str, c: Rec, i: int, total: int) -> None:
             log_failure('apple_refresh', _err, p)
 
 
+def unread_pdf(ext: str, c: Rec) -> bool:
+    """A PDF to try again: still locked (a password may have been added), or an older reader got nothing out of it."""
+    if ext != '.pdf':
+        return False
+    return bool(c.get('locked')) or (c.get('rv') != READER_V and not c.get('text') and not c.get('scanned'))
+
+
 def read_all(files: list[Path], cache: Rec, no_ocr: bool, tmpdir: Path) -> tuple[list[Any], list[Any]]:
     """Read every file (using the cache when unchanged). Returns (records, ocr queue)."""
     total = len(files)
@@ -225,7 +274,7 @@ def read_all(files: list[Path], cache: Rec, no_ocr: bool, tmpdir: Path) -> tuple
         ext = p.suffix.lower()
         c = cache.get(rel)
         failed_now = False
-        if not c or c.get('size') != st.st_size or abs(c.get('mtime', 0) - st.st_mtime) > 1 or (ext in REREAD and c.get('rv') != READER_V):
+        if not c or c.get('size') != st.st_size or abs(c.get('mtime', 0) - st.st_mtime) > 1 or (ext in REREAD and c.get('rv') != READER_V) or unread_pdf(ext, c):
             try:
                 c = read_content(p, ext, st)
             except READ_ERRORS as _err:
@@ -242,7 +291,7 @@ def read_all(files: list[Path], cache: Rec, no_ocr: bool, tmpdir: Path) -> tuple
             if ext in IMG_EXT:
                 ocr_queue.append((rel, [str(p)]))
             elif ext == '.pdf' and c.get('scanned'):
-                pages = render_pdf_pages(p, tmpdir)
+                pages = render_pdf_pages(p, tmpdir, password=pdf_password(p) or '')
                 if pages:
                     ocr_queue.append((rel, pages))
         recs.append((p, rel, ext, c))

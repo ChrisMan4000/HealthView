@@ -95,7 +95,7 @@ def analyse_files(recs: list[Any], all_text: list[str], dob: dt.date | None) -> 
                'snip': re.sub(r'\s+', ' ', text)[:400]}
         if c.get('zip'):
             rec['zip'] = c['zip'][:30]
-        if str(p) in ZIPLOCK:
+        if str(p) in ZIPLOCK or c.get('locked'):
             rec['locked'] = True
         if c.get('audio'):
             rec['audio'] = c['audio']

@@ -32,11 +32,12 @@ function Fail([string]$msg) {
 
 # First usable Python 3.10+ already on this PC (fallback when uv cannot download its own Python)
 function Find-SystemPython {
+    $ErrorActionPreference = 'Continue'  # native stderr must not throw here, or the fallback dies silently
     foreach ($cand in @('py.exe', 'python.exe')) {
         $c = Get-Command $cand -ErrorAction SilentlyContinue
         if (-not $c) { continue }
         try {
-            $args2 = if ($cand -eq 'py.exe') { @('-3', '-c', 'import sys;print(sys.executable if sys.version_info>=(3,10) else "")') } else { @('-c', 'import sys;print(sys.executable if sys.version_info>=(3,10) else "")') }
+            $args2 = if ($cand -eq 'py.exe') { @('-3', '-c', 'import sys;sys.version_info>=(3,10) and print(sys.executable)') } else { @('-c', 'import sys;sys.version_info>=(3,10) and print(sys.executable)') }
             $p = (& $c.Source @args2 2>$null | Select-Object -First 1)
             if ($p -and (Test-Path $p) -and ($p -notmatch 'WindowsApps')) { return $p }
         } catch {}
@@ -106,9 +107,14 @@ try {
     $ok = $false
     if ($uv) {
         $env:UV_PYTHON_INSTALL_DIR = Join-Path $HV 'python'
-        & $uv venv $venv --python 3.12 --allow-existing --managed-python
-        if ($LASTEXITCODE -eq 0 -and (Test-Path $venvPy)) { $ok = $true }
-        else {
+        # The very first run can fail while Windows is still settling the freshly created Python folder and its
+        # junction ("os error 448 - untrusted mount point"). The same command a moment later succeeds, so try twice.
+        foreach ($try in 1, 2) {
+            & $uv venv $venv --python 3.12 --allow-existing --managed-python
+            if ($LASTEXITCODE -eq 0 -and (Test-Path $venvPy)) { $ok = $true; break }
+            if ($try -eq 1) { Write-Host 'uv failed on the first try - waiting a moment and trying once more ...'; Start-Sleep -Seconds 3 }
+        }
+        if (-not $ok) {
             Write-Host 'uv could not install its own Python - trying a Python that is already on this PC ...'
             Remove-Item Env:UV_PYTHON_INSTALL_DIR -ErrorAction SilentlyContinue
             $sys = Find-SystemPython
@@ -119,7 +125,9 @@ try {
         $sys = Find-SystemPython
         if ($sys) { & $sys -m venv $venv; if ($LASTEXITCODE -eq 0 -and (Test-Path $venvPy)) { $ok = $true } }
     }
-    if (-not $ok) { Fail 'Could not create the Python environment (needs internet, or install Python 3.12 from python.org and run this setup again).' }
+    if (-not $ok) { Fail ("Could not create the Python environment. The lines above this one in the log say why. " +
+                          "Usual causes: no internet, or Windows refused the Python folder link (os error 448), " +
+                          "or no Python 3.10+ on this PC - then install Python 3.12 from python.org and run this setup again. Log: $Log") }
 
     # --- 3) packages
     Step 3 'Installing packages (a few minutes)'

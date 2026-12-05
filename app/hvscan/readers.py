@@ -28,14 +28,32 @@ from hvscan.common import CFG_FILE, PARSE_ERRORS, READ_ERRORS, APP_DIR, PROJECT_
 
 
 # ---------------------------------------------------------------- readers
-def read_pdf_plumber(p: Path) -> tuple[str, int, bool]:
+def pdf_password(p: Path) -> str | None:
+    """-> '' for an open PDF, the saved password that opens a protected one, None when none does.
+    Uses the same password list as protected zip files, plus "pdf_passwords". Needs pdfplumber."""
+    try:
+        import pdfplumber
+    except ImportError:
+        return ''
+    cfg = load_json(CFG_FILE, {})
+    for pw in [''] + [str(x) for x in (cfg.get('pdf_passwords') or []) + (cfg.get('zip_passwords') or [])]:
+        try:
+            with pdfplumber.open(p, password=pw):
+                return pw
+        except Exception as _err:  # noqa: BLE001 - third-party PDF library: only a password problem matters here
+            if 'Password' not in repr(_err):
+                return ''             # damaged or odd file: let the readers deal with it
+    return None
+
+
+def read_pdf_plumber(p: Path, password: str = '') -> tuple[str, int, bool]:
     """-> (text, pages, scanned?); ('', 0, False) when pdfplumber is not installed"""
     try:
         import pdfplumber
     except ImportError:
         return '', 0, False
     try:
-        with pdfplumber.open(p) as pdf:
+        with pdfplumber.open(p, **({'password': password} if password else {})) as pdf:
             n = len(pdf.pages)
             use = pdf.pages[:3] if n > 40 else pdf.pages[:15]
             parts = []
@@ -299,9 +317,9 @@ def read_pdf_simple(p: Path) -> tuple[str, int, bool]:
     return text, pages, bool(pages) and chars < 40 * max(1, min(pages, 15))
 
 
-def read_pdf(p: Path) -> tuple[str, int, bool]:
+def read_pdf(p: Path, password: str = '') -> tuple[str, int, bool]:
     """-> (text, pages, scanned?). pdfplumber when it is installed and finds text, else the built-in reader."""
-    text, n, scanned = read_pdf_plumber(p)
+    text, n, scanned = read_pdf_plumber(p, password)
     if len(re.sub(r'\s', '', text)) >= 20:
         return text, n, scanned
     t2, n2, s2 = read_pdf_simple(p)
@@ -310,7 +328,7 @@ def read_pdf(p: Path) -> tuple[str, int, bool]:
     return text, n or n2, scanned or (s2 and not n)
 
 
-def render_pdf_pages(p: Path, outdir: Path, maxpages: int = 6) -> list[str]:
+def render_pdf_pages(p: Path, outdir: Path, maxpages: int = 6, password: str = '') -> list[str]:
     """scanned PDF -> PNG pages for OCR (needs pypdfium2)"""
     try:
         import pypdfium2 as pdfium
@@ -318,7 +336,7 @@ def render_pdf_pages(p: Path, outdir: Path, maxpages: int = 6) -> list[str]:
         return []
     out = []
     try:
-        pdf = pdfium.PdfDocument(str(p))
+        pdf = pdfium.PdfDocument(str(p), password=password or None)
         for i in range(min(len(pdf), maxpages)):
             img = pdf[i].render(scale=2.4).to_pil()
             q = outdir / ('pdf_%s_%d.png' % (hashlib.sha1(str(p).encode()).hexdigest()[:10], i))

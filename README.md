@@ -33,7 +33,7 @@ I am **not a software developer**. HealthView was built together with an AI assi
 
 | | |
 |---|---|
-| 🔎 **Automatic scan** | Point HealthView at one or **several folders** (add more any time in Settings). It reads PDFs, photos, scans (OCR), Excel files, smart-scale CSV exports and the Apple Health `export.zip`, including subfolders and ZIP archives. |
+| 🔎 **Automatic scan** | Point HealthView at one or **several folders** (add more any time in Settings). It reads PDFs, photos, scans (OCR), Excel files (old and new), Word and Outlook files, text formats (CSV, JSON, XML, HTML and more), password-protected PDFs (with your saved passwords), smart-scale CSV exports and the Apple Health `export.zip`, including subfolders and ZIP archives. |
 | 🧬 **Lab trends** | Every lab value over time, with its reference range, a plain-language note and a link to read more. |
 | ⚠️ **Attention list** | Latest values outside the range, sorted by how far out they are. |
 | 🩺 **Doctor report** | One printable A4 PDF for your next appointment: who you are, what is out of range, every current value, your diagnoses and your latest records. German or English. Built on your PC. |
