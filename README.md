@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> Every picture here shows an **invented demo patient** ("Laura Beispiel"). No real health data is in this repository.
+> Every picture here shows a randomly **invented demo patient**. The name, doctors, places, values and documents are all made up. No real health data is in this repository.
 
 ---
 
@@ -44,7 +44,7 @@ I am **not a software developer**. HealthView was built together with an AI assi
 | 🏥 **Providers and costs** | Which doctors, labs and clinics are in your files, and what the bills added up to. |
 | 🏃 **Activity** | Steps, weight and heart rate from Apple Health. |
 | 💬 **Chat box (optional)** | Ask questions about your own data. Uses your local **LM Studio** and **whatever model you chose there**. Nothing loaded? It starts a Gemma 4 for you. Nothing leaves your PC. |
-| 🎭 **Demo mode** | No files yet? Click **DEMO** on the lock screen to explore with a freshly invented patient. |
+| 🎭 **Demo mode** | No files yet? Click **DEMO** on the lock screen to explore with a freshly invented patient. Every click makes a new person: other name, age, doctors, lab values, conditions, documents, weight and activity. |
 | 🔐 **PIN lock** | Without your PIN, nobody sees real data. |
 | 🧩 **Only what you have** | A box only shows when there is data for it. No lab values, no lab box. |
 | 📱 **Responsive** | Desktop, laptop, tablet and phone layouts. |
@@ -125,7 +125,7 @@ Windows **Settings > Apps > HealthView > Uninstall**. This removes the program, 
 
 <img src="docs/images/desloppify-scorecard.png" alt="desloppify scorecard" width="560">
 
-HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desloppify), an open-source tool that scans a code base for dead code, duplication, unclear names, weak error handling and other quality problems, and gives it a score from 0 to 100. The strict score of this project went from **23.6 to 79.6** (review of 30 November 2026). It comes with 317 automated tests and a clean `mypy` check. The score is a rough guide to code quality, not a promise that the software has no bugs.
+HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desloppify), an open-source tool that scans a code base for dead code, duplication, unclear names, weak error handling and other quality problems, and gives it a score from 0 to 100. The strict score of this project went from **23.6 to 79.6** (review of 30 November 2026). The project has 335 automated tests (159 of them are in this repository) and a clean `mypy` check. The score is a rough guide to code quality, not a promise that the software has no bugs.
 
 ## 📜 License and thanks
 
@@ -143,7 +143,7 @@ HealthView was cleaned up with [desloppify](https://github.com/peteromallet/desl
 - **Kein Medizinprodukt.** Keine Diagnose, keine Therapieempfehlung. Besprechen Sie Ihre Werte mit Ihrer Ärztin oder Ihrem Arzt.
 - **Datenschutz:** Der Server hört nur auf 127.0.0.1. Es wird nichts hochgeladen. Dateien werden nur gelesen. Echte Daten sind per PIN geschützt. Beim Schließen des Browser-Tabs beendet sich alles von selbst.
 - **Installation:** **HealthView-Setup.exe** laden, doppelklicken (SmartScreen: *Weitere Informationen* > *Trotzdem ausführen*), Gesundheitsordner wählen (mehrere möglich), fertig. Danach das Desktop-Symbol öffnen und beim ersten Start eine 4-stellige PIN wählen.
-- **DEMO:** Noch keine Dateien? Auf dem Sperrbildschirm **DEMO** klicken. Es erscheint eine frei erfundene Beispielperson.
+- **DEMO:** Noch keine Dateien? Auf dem Sperrbildschirm **DEMO** klicken. Es erscheint eine frei erfundene Beispielperson, bei jedem Klick eine andere: Name, Alter, Ärzte, Laborwerte, Diagnosen, Dokumente, Gewicht und Aktivität.
 - **Chat-Box (optional):** mit lokalem LM Studio und dem Modell, das Sie dort gewählt haben. Ihre Fragen verlassen den PC nicht.
 - **Deinstallation:** *Einstellungen > Apps > HealthView*. Ihre Gesundheitsdateien bleiben unberührt.
 - **Arztbericht (PDF):** Das Dokument-Symbol oben erzeugt einen druckbaren A4-Bericht für den nächsten Termin: Stammdaten, Werte außerhalb des Bereichs (stärkste zuerst), alle aktuellen Laborwerte nach Körpersystem, Körperzusammensetzung, Diagnosen (ICD-10) und die letzten Unterlagen. Deutsch oder Englisch, je nach DE/EN-Schalter. Alles wird auf Ihrem PC erstellt.

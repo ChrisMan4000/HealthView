@@ -190,18 +190,18 @@ function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { drawBg()
 var TITLE_RUN = false;
 function titleLoop() {
   if ($('app').hidden) { TITLE_RUN = false; return; }
-  var c = $('hTitle'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, cx = W / 2, T = 'H . E . A . L . T . H . V . I . E . W .', ty = 34, now = Date.now();
+  var c = $('hTitle'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, cx = W / 2, T = 'H E A L T H V I E W', ty = 34, now = Date.now();
   g.clearRect(0, 0, W, H);
-  var fs = Math.min(34, W / (W < 700 ? 27 : 20)); g.font = fs + 'px Consolas,monospace'; var tw0 = g.measureText(T).width, x0 = cx - tw0 / 2;
+  var fs = Math.min(34, W / (W < 700 ? 27 : 20)); g.font = fs + 'px IBM Plex Mono,Consolas,monospace'; var tw0 = g.measureText(T).width, x0 = cx - tw0 / 2;
   g.shadowColor = '#ff9a3d'; g.shadowBlur = 14 + 5 * Math.sin(now / 600); tx(g, T, cx, ty, fs, '#ff9a3d', 'center');
   var ph = (now % 3500) / 3500, sx = x0 - tw0 * 0.3 + ph * tw0 * 1.6, gr = g.createLinearGradient(sx - tw0 * 0.12, 0, sx + tw0 * 0.12, 0);
   gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.shadowColor = '#ffffff'; g.shadowBlur = 10; tx(g, T, cx, ty, fs, gr, 'center'); g.shadowBlur = 0;
   var st = '// SECURE MEDICAL ARCHIVE //';
-  tx(g, st, cx, ty + 24, W < 520 ? 9.5 : 14, 'rgba(180,230,255,.62)', 'center');
+  tx(g, st, cx, ty + 24, W < 520 ? 9.5 : 14, 'rgba(127,220,255,.62)', 'center');
   var ws = ['Holistic', 'Analysis', 'of', 'Labs,', 'Trends,', 'Health,', 'Vitals,', 'Imaging,', 'Evidence', '&', 'Wellbeing'], parts = [];
   ws.forEach(function (w0, i) { var w = window.HV_tr ? window.HV_tr(w0) : w0; var b = 'HEALTHVIEW'.indexOf(w0[0].toUpperCase()) >= 0 && !/^(of|&)$/.test(w0); parts.push([b, w[0]]); parts.push([false, w.slice(1) + (i < ws.length - 1 ? ' ' : '')]); });
-  var sz = W < 520 ? 7 : 9, fnt = function (b) { return (b ? 'bold ' : '') + sz + 'px Consolas,monospace'; }, sw = 0;
+  var sz = W < 520 ? 7 : 9, fnt = function (b) { return (b ? 'bold ' : '') + sz + 'px IBM Plex Mono,Consolas,monospace'; }, sw = 0;
   parts.forEach(function (q) { g.font = fnt(q[0]); sw += g.measureText(q[1]).width; });
   var px = cx - sw / 2; g.textAlign = 'left'; g.fillStyle = 'rgba(255,154,61,.85)';
   parts.forEach(function (q) { g.font = fnt(q[0]); g.fillText(q[1], px, ty + 41); px += g.measureText(q[1]).width; });
@@ -209,6 +209,8 @@ function titleLoop() {
   setTimeout(function () { requestAnimationFrame(titleLoop); }, 50);
 }
 function startTitle() { if (!TITLE_RUN) { TITLE_RUN = true; requestAnimationFrame(titleLoop); } }
+/* redraw the canvases once IBM Plex Mono has loaded */
+if (document.fonts && document.fonts.load) { Promise.all([document.fonts.load('12px IBM Plex Mono'), document.fonts.load('bold 12px IBM Plex Mono')]).then(function () { window.dispatchEvent(new Event('resize')); }).catch(function () {}); }
 
 /* ---------------- marker pop-up (opened from ATTENTION, body map, area pop-ups) */
 function openMarker(k) {

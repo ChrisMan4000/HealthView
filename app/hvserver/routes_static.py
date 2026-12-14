@@ -6,7 +6,7 @@ import mimetypes
 from .base import BaseHandler
 from .state import WEB
 
-STATIC_EXT = {'.html', '.css', '.js', '.glb', '.png', '.jpg', '.ico'}
+STATIC_EXT = {'.html', '.css', '.js', '.glb', '.png', '.jpg', '.ico', '.woff2'}
 STATIC_ALIAS = {'/': 'index.html', '/favicon.ico': 'icon.png'}
 
 
@@ -30,7 +30,7 @@ class StaticRoutes(BaseHandler):
         p = vend or static_file(path)
         if not p:
             return False
-        ct = 'text/javascript' if p.suffix == '.js' else (mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
+        ct = 'text/javascript' if p.suffix == '.js' else 'font/woff2' if p.suffix == '.woff2' else (mimetypes.guess_type(p.name)[0] or 'application/octet-stream')
         if ct.startswith('text/') or ct.endswith('javascript'):
             ct += '; charset=utf-8'
         csp = ("default-src 'self'; img-src 'self' blob: data:; frame-src 'self' blob:; object-src 'none'; "

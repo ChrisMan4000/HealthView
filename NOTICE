@@ -10,5 +10,8 @@ app/web/hv-body.glb  (3D body model)
 
 app/web/vendor/three/  three.js, MIT (see its LICENSE.txt).
 
+app/web/IBMPlexMono-*.woff2  IBM Plex Mono, SIL Open Font License 1.1
+  (see app/web/vendor/fonts/OFL.txt).
+
 app/web/knowledge.js  General marker explanations written from public sources
   (e.g. MedlinePlus). Information only, not medical advice.
