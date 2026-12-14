@@ -192,7 +192,8 @@ function bodyLoop() {
   if (BODY.three) {
     var an; if (BODY.t3) an = window.HV3D.anchors(W, H); else { drawAvatar(g, W, H, t); an = avAnchors(W, H); }
     BODY.boxes.forEach(function (b) { var q = an[b.o.a.id]; if (q) b.pt = q; }); drawEcg(g, W, H, t); drawCallouts(g, t, true);
-    if (BODY.t3) tx(g, '3D MODEL: Z-ANATOMY // CC BY-SA 4.0', 8, H - 6, 9, DIM, 'left');
+    if (BODY.t3) { var cr = '3D MODEL: Z-ANATOMY // CC BY-SA 4.0'; g.font = '9px IBM Plex Mono,Consolas,monospace';
+      tx(g, cr, 8, 8 + g.measureText(cr).width + 10 < W / 2 - (BODY.hintW || 0) / 2 ? H - 6 : 12, 9, DIM, 'left'); }
     requestAnimationFrame(bodyLoop); return; }
   if (!BODY.cache) BODY.cache = bodyStatic(fig);
   g.drawImage(BODY.cache, 0, 0, W, H);
@@ -217,7 +218,10 @@ function drawEcg(g, W, H, t) {
   g.strokeStyle = gb; g.beginPath(); g.moveTo(x0, bl); g.lineTo(x0 + w, bl); g.stroke();
   g.strokeStyle = gr; g.lineWidth = 1.7; g.shadowColor = 'rgba(255,77,77,.8)'; g.shadowBlur = 6; g.beginPath();
   e.forEach(function (v, i) { var x = x0 + 2 + i / N * (w - 4), y = bl - v * amp; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.shadowBlur = 0; g.lineWidth = 1;
-  tx(g, '\u2665 ' + bpm + ' BPM // ' + Math.round(BODY.fig.sh.h * 100) + ' CM // ' + Math.round(BODY.fig.sh.w) + ' KG // MOVE MOUSE = TURN' + (BODY.t3 ? ' // WHEEL = ZOOM // DOUBLE-CLICK = RESET // ' + window.HV3D.fps + ' FPS' : ''), W / 2, H - 6, 10, 'rgba(255,140,140,.85)', 'center');
+  var parts = ['\u2665 ' + bpm + ' BPM', Math.round(BODY.fig.sh.h * 100) + ' CM', Math.round(BODY.fig.sh.w) + ' KG', 'MOVE MOUSE = TURN'].concat(BODY.t3 ? ['WHEEL = ZOOM', 'DOUBLE-CLICK = RESET', window.HV3D.fps + ' FPS'] : []), hs = parts.join(' // ');
+  g.font = '10px IBM Plex Mono,Consolas,monospace'; while (parts.length > 3 && g.measureText(hs).width > W - 16) { parts.pop(); hs = parts.join(' // '); }
+  BODY.hintW = g.measureText(hs).width;
+  tx(g, hs, W / 2, H - 6, 10, 'rgba(255,140,140,.85)', 'center');
 }
 function drawCallouts(g, t, is3d) {
   var W = BODY.fig.W;

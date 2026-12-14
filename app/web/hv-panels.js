@@ -318,11 +318,13 @@ var KC = {'Therapy': '#b9a7ff', 'Prevention / yoga': '#8fe6b8', 'Lab tests': '#f
 function drawCosts() {
   var c = $('cCost'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, cs = D.costs || [];
   g.clearRect(0, 0, W, H); COSTHITS = [];
-  tx(g, 'COST ANALYSIS // FROM BILLS FOUND', 0, 11, 10, O);
-  if (!cs.length) { tx(g, 'NO INVOICES FOUND', W / 2, H / 2, 11, DIM, 'center'); return; }
+  if (!cs.length) { tx(g, 'COST ANALYSIS // FROM BILLS FOUND', 0, 11, 10, O); tx(g, 'NO INVOICES FOUND', W / 2, H / 2, 11, DIM, 'center'); return; }
   var ys = {}, kinds = {}, total = 0; cs.forEach(function (x) { var y = (x.date || '????').slice(0, 4); (ys[y] = ys[y] || {})[x.kind] = (ys[y][x.kind] || 0) + x.amount; kinds[x.kind] = (kinds[x.kind] || 0) + x.amount; total += x.amount; });
   var yk = Object.keys(ys).sort(), mx = 1; yk.forEach(function (y) { var s = 0; Object.keys(ys[y]).forEach(function (k) { s += ys[y][k]; }); mx = Math.max(mx, s); });
-  tx(g, 'TOTAL ' + eur(total) + ' // ' + cs.length + ' BILLS', W, 11, 11, '#fff', 'right');
+  /* title and total share one line: short title when the panel is narrow (phones) */
+  var tt = 'TOTAL ' + eur(total) + ' // ' + cs.length + ' BILLS', ct = 'COST ANALYSIS // FROM BILLS FOUND';
+  g.font = '11px IBM Plex Mono,Consolas,monospace'; var tw = g.measureText(tt).width; g.font = '10px IBM Plex Mono,Consolas,monospace'; if (g.measureText(ct).width + tw + 14 > W) ct = 'COSTS';
+  tx(g, ct, 0, 11, 10, O); tx(g, tt, W, 11, 11, '#fff', 'right');
   if (opt('pProv') === 'COST HEATMAP') { drawCostHeat(g, W, H, cs); return; }
   if (opt('pProv') === 'COST TREEMAP') { drawTreemap(g, W, H, cs); return; }
   var legW = 170, L = 44, T = 24, B = 16, bw = Math.min(70, (W - legW - L - 10) / yk.length);

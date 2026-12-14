@@ -63,9 +63,9 @@ a{color:var(--c2)}
 #scanTxt{position:absolute;left:8px;top:1px;font-size:10px;letter-spacing:.1em;color:#fff}
 
 /* grid: 16:9 = 5 rows (page scrolls), ultrawide = 3 rows with the body map in the middle */
-#grid{flex:1 0 auto;min-height:2700px;display:grid;gap:22px;padding:20px 14px 8px;
+#grid{flex:1 0 auto;min-height:2760px;display:grid;gap:22px;padding:20px 14px 8px;
   grid-template-columns:repeat(24,minmax(0,1fr));
-  grid-template-rows:minmax(860px,880fr) minmax(150px,150fr) minmax(500px,520fr) minmax(440px,470fr) minmax(570px,590fr);
+  grid-template-rows:minmax(860px,880fr) minmax(210px,210fr) minmax(500px,520fr) minmax(440px,470fr) minmax(570px,590fr);
   grid-template-areas:"act act act act act act act act body body body body body body body body alert alert alert alert alert alert alert alert" "time time time time time time time time time time time time time time time time time time time time time time time time" "core core core core core core core core lab lab lab lab lab lab lab lab lab arch arch arch arch arch arch arch" "diag diag diag diag diag diag diag diag diag diag prov prov prov prov prov prov prov prov prov prov prov prov prov prov" "fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut fut"}
 @media (min-aspect-ratio:21/9){#app{overflow:hidden}#grid{flex:1;min-height:0;grid-template-columns:1fr 1.6fr 1.45fr 1.3fr 1.3fr;grid-template-rows:.8fr .5fr 1fr .35fr .8fr auto;
   grid-template-areas:"time time body diag alert" "core lab body diag alert" "core lab body diag fut" "arch lab body prov fut" "arch act body prov fut" "arch act chat prov fut"}
@@ -300,6 +300,20 @@ button,.ib{touch-action:manipulation}
   .who{flex:1 1 300px}
   #q{width:240px}
 }
+/* responsive fix v1.82: header left block = icons + blood group / name / chips (chips use the full width, never one per line) */
+@media (min-width:1101px) and (max-width:2199px){
+  .hl{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"ic bl ." "nm nm nm" "ch ch ch";gap:8px 14px;align-items:center;align-content:start}
+  .hl .icons{grid-area:ic;margin-top:0}
+  .who{display:contents}
+  .nm{grid-area:nm;overflow:hidden;text-overflow:ellipsis}
+  .chips{grid-area:ch;margin-top:0}
+  .blood{grid-area:bl;justify-self:start;font-size:20px;padding:3px 12px 12px}
+}
+/* responsive fix v1.82: chat bar sits in its own strip below the page, so it never covers panels (ultrawide keeps it in the grid) */
+@media not all and (min-aspect-ratio:21/9){
+  #app{height:calc(100% - var(--chatH,66px))}
+  #chat{position:fixed;left:50%;bottom:3px;transform:translateX(-50%);margin:0}
+}
 
 
 /* ---- settings: folder list */
@@ -521,3 +535,21 @@ button,.ib{touch-action:manipulation}
 /* avatar box = first box: middle of the top row (3 columns), first on 2 columns and on single column */
 @media (min-width:1101px){#grid.flow #pBody{grid-column:2;grid-row:1 / span 2}}
 @media (max-width:1100px){#grid.flow #pBody{grid-column:1/-1;grid-row:auto}}
+/* responsive fix v1.82: tablets + phones: panels grow with their content (no fixed heights, nothing spills into the next panel) */
+@media (max-width:1100px){
+  #grid,#grid.flow{grid-template-rows:none!important;grid-auto-rows:auto}
+  #grid .pn,#grid.flow .pn{height:auto!important;min-height:0}
+  .pn>.pc{position:relative;inset:auto;margin:44px 14px 12px 18px}
+  #pBody .pc{height:min(560px,125vw)}
+  #pTime .pc{height:240px}
+  #cCore{flex:none;height:260px;min-height:0}
+  #cLab{flex:none;height:260px;min-height:0}
+  #mInfo{max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  #mList{max-height:220px}
+  #pArch .pc{height:340px}
+  #pAct .pc{height:320px}
+  #alerts{flex:none}
+  #pAlert .scroll,#pDiag .scroll,#pFut .scroll,#fProv{max-height:70vh}
+  .fwrap,#pProv .fwrap{grid-template-rows:auto auto}
+  .fcost{height:300px}
+}

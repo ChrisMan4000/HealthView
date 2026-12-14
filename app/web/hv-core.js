@@ -1,6 +1,6 @@
 /* HealthView dashboard - state, constants, helpers, background, HUD box. Part 1 of 7: load order is set in index.html. */
 'use strict';
-var VERSION = 'v1.81';
+var VERSION = 'v1.82';
 var KB = window.HV_KB || {};
 var DEMO = false, TOKEN = null, D = null, TEXTS = null, SEL = null, lastAct = Date.now();
 var CAT = {lab: ['LAB RESULTS', '#ff9a3d'], imaging: ['IMAGING', '#7fdcff'], treatment: ['TREATMENT', '#8fe6b8'],
@@ -108,10 +108,19 @@ function frame(pn) {
   if (h > 200) { o.strokeStyle = col; o.globalAlpha = .6; o.beginPath(); for (i = 0; i < 11; i++) { var ty = P + 60 + i * 10; o.moveTo(P - (i % 2 ? 4 : 8), ty); o.lineTo(P, ty); } o.stroke(); }
   if (w > 300 && !pn.hasAttribute('data-opts')) { o.fillStyle = col; o.globalAlpha = .8; for (i = 0; i < 18; i++) if (r() > .12) o.fillRect(P + w - c - 100 + i * 5, P + 9, 2, 11); }
   o.globalAlpha = 1; o.font = '10px monospace'; o.textAlign = 'right'; o.fillStyle = 'rgba(127,220,245,.5)'; o.fillText('HV-' + (1000 + Math.floor(r() * 9000)) + ' // ' + VERSION, P + w - c - 6, P + h - 8);
-  o.textAlign = 'left'; o.font = (w < 420 ? 12 : 15) + 'px IBM Plex Mono,Consolas,monospace'; o.fillStyle = col; o.fillText(pn.getAttribute('data-title') || '', P + 28, P + 24);
+  /* title must not run under the option buttons: smaller font, then only the part before ' // ', then squeeze */
+  var ttl = pn.getAttribute('data-title') || '', ob = pn.querySelector('.opts'), room = (ob && ob.offsetWidth ? w - 24 - ob.offsetWidth : w - 18) - 38, fs = w < 420 ? 12 : 15;
+  var fnt = function (s) { o.font = s + 'px IBM Plex Mono,Consolas,monospace'; return o.measureText(ttl).width; };
+  if (fnt(fs) > room) fs = 12;
+  if (fnt(fs) > room && ttl.indexOf(' // ') > 0) { ttl = ttl.split(' // ')[0]; fs = w < 420 ? 12 : 15; if (fnt(fs) > room) fs = 12; }
+  var tw = fnt(fs); if (tw > room && room > 0) { fs = Math.max(8, Math.floor(fs * room / tw)); fnt(fs); }
+  o.textAlign = 'left'; o.fillStyle = col; o.fillText(ttl, P + 28, P + 24);
   o.strokeStyle = col; o.lineWidth = 1.5; o.globalAlpha = .7; o.beginPath(); o.moveTo(P + 28, P + 34); o.lineTo(P + w - 18, P + 34); o.stroke(); o.globalAlpha = 1;
 }
 function framePanels() { document.querySelectorAll('.pn:not([hidden])').forEach(frame); }
+/* a panel that grows or shrinks with its content (tablets, phones) gets its frame redrawn */
+var FRAME_RO = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { var pn = e.target, k = pn.clientWidth + 'x' + pn.clientHeight; if (!pn.hidden && pn.clientHeight && pn._fk !== k) { pn._fk = k; frame(pn); } }); }) : null;
+if (FRAME_RO) document.querySelectorAll('.pn').forEach(function (pn) { FRAME_RO.observe(pn); });
 function buildOpts() {
   document.querySelectorAll('.pn[data-opts]').forEach(function (pn) {
     var box = pn.querySelector('.opts') || pn.appendChild(el('div', 'opts')); clear(box);

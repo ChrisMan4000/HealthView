@@ -253,6 +253,9 @@ var SERN = {steps: ['STEPS', '/DAY'], dist_km: ['DISTANCE', 'KM'], active_kcal: 
   hr: ['HEART RATE', 'BPM'], rest_hr: ['RESTING HR', 'BPM'], walk_hr: ['WALKING HR', 'BPM'], hrv: ['HRV', 'MS'], spo2: ['BLOOD OXYGEN', '%'], vo2: ['VO2 MAX', ''], resp: ['BREATHING', '/MIN'],
   bp_sys: ['BP SYSTOLIC', 'MMHG'], bp_dia: ['BP DIASTOLIC', 'MMHG'], weight: ['WEIGHT', 'KG'], bmi: ['BMI', ''], fat_pct: ['BODY FAT', '%'], sleep_h: ['SLEEP', 'H'],
   audio_db: ['HEADPHONE VOLUME', 'DB'], env_db: ['ENVIRONMENT NOISE', 'DB'], walk_speed: ['WALKING SPEED', 'KM/H'], temp: ['BODY TEMP', '°C']};
+/* text on a dark plate (chart labels that sit on top of bars) */
+function plate(g, s, x, y, sz, col, al) { g.font = sz + 'px IBM Plex Mono,Consolas,monospace'; var w = g.measureText(s).width, x0 = al === 'right' ? x - w : x;
+  g.fillStyle = 'rgba(2,6,11,.82)'; g.fillRect(x0 - 3, y - sz, w + 6, sz + 3); tx(g, s, x, y, sz, col, al); }
 function actOpts() {
   var a = D.activity || {}, o = [];
   if ((a.steps || []).length) o.push('STEPS', 'CALENDAR', 'WEEKDAY');
@@ -292,8 +295,8 @@ function drawActivity() {
     var L2 = 40, B = 18, T2 = 18, bw2 = (W - L2 - 6) / st.length;
     st.forEach(function (x, i) { var h = (x[1] / mx) * (H - T2 - B); g.fillStyle = x[1] >= 10000 ? G : x[1] >= 5000 ? C : 'rgba(60,190,235,.4)'; g.fillRect(L2 + i * bw2, H - B - h, Math.max(1, bw2 - 1), h); });
     var ya = H - B - (avg / mx) * (H - T2 - B); g.strokeStyle = O; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(L2, ya); g.lineTo(W - 4, ya); g.stroke(); g.setLineDash([]);
-    var y10 = H - B - (10000 / mx) * (H - T2 - B); if (y10 > T2) { g.strokeStyle = 'rgba(143,230,184,.4)'; g.beginPath(); g.moveTo(L2, y10); g.lineTo(W - 4, y10); g.stroke(); tx(g, '10K GOAL', L2 + 2, y10 - 2, 9, G); }
-    tx(g, 'AVG ' + Math.round(avg), W - 6, ya - 4, 10, O, 'right'); tx(g, String(Math.round(mx)), L2 - 4, T2 + 6, 10, DIM, 'right'); tx(g, '0', L2 - 4, H - B, 10, DIM, 'right');
+    var y10 = H - B - (10000 / mx) * (H - T2 - B); if (y10 > T2) { g.strokeStyle = 'rgba(143,230,184,.4)'; g.beginPath(); g.moveTo(L2, y10); g.lineTo(W - 4, y10); g.stroke(); plate(g, '10K GOAL', L2 + 2, y10 - 2, 9, G); }
+    plate(g, 'AVG ' + Math.round(avg), W - 6, ya - 4, 10, O, 'right'); tx(g, String(Math.round(mx)), L2 - 4, T2 + 6, 10, DIM, 'right'); tx(g, '0', L2 - 4, H - B, 10, DIM, 'right');
     tx(g, fmtD(st[0][0]), L2, H - 4, 10, DIM); tx(g, fmtD(st[st.length - 1][0]), W - 4, H - 4, 10, DIM, 'right'); tx(g, 'STEPS PER DAY', L2, 11, 10, C);
   }
   $('actNote').textContent = note;

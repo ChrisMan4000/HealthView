@@ -75,7 +75,7 @@ function drawTimeline() {
   cats.forEach(function (lane, i) {
     var cy = 6 + lh * i + lh / 2;
     if (!heat) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.015)' : 'rgba(25,211,255,.025)'; g.fillRect(L, 6 + lh * i, W - L, lh); }
-    tx(g, lane[1], 6, cy + 4, 11, CAT[lane[2][0]][1]);
+    var lf = Math.max(7, Math.min(11, Math.floor(lh - 1))); tx(g, lane[1], 6, cy + lf / 3, lf, CAT[lane[2][0]][1]);
     if (heat) return;
     g.strokeStyle = 'rgba(25,211,255,.12)'; g.beginPath(); g.moveTo(L, cy); g.lineTo(W, cy); g.stroke();
     D.events.filter(function (e) { return lane[2].indexOf(e.cat) >= 0 && e.date; }).forEach(function (e) {
