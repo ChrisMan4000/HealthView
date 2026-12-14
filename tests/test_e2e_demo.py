@@ -59,6 +59,7 @@ class DemoScanTests(unittest.TestCase):
         for lab in self.d1['labs']:
             self.assertTrue(MK.plausible(lab['key'], lab['value']), lab)
             self.assertRegex(lab['date'] or '', r'^\d{4}-\d{2}-\d{2}$')
+            self.assertNotRegex(lab['ref'], r'[A-Za-z]')      # a unit stuck to the range = table columns too close
 
     def test_scan_output_matches_the_typed_record_shapes(self):
         from hvscan import records
@@ -82,6 +83,37 @@ class DemoScanTests(unittest.TestCase):
         self.assertEqual(r2.returncode, 0, r2.stderr[-500:])
         self.assertEqual(len(d2['files']), len(self.d1['files']))
         self.assertEqual(len(d2['labs']), len(self.d1['labs']))
+
+
+@unittest.skipUnless(HAVE_REPORTLAB, 'reportlab is not installed')
+class DemoVarietyTests(unittest.TestCase):
+    """Two demo patients must not look alike, and one seed must always give the same patient."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, _setup.APP)
+        import demo
+        cls.tmp = tempfile.TemporaryDirectory(prefix='hv-variety-')
+        cls.addClassCleanup(cls.tmp.cleanup)
+        cls.runs = []
+        for k, seed in enumerate((1, 2, 3, 4, 1)):
+            root = Path(cls.tmp.name) / str(k)
+            info = demo.build(root, seed=seed)
+            cls.runs.append((info, sorted(p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file())))
+
+    def test_same_seed_gives_the_same_patient(self):
+        a, b = self.runs[0], self.runs[4]
+        self.assertEqual({k: v for k, v in a[0].items() if k != 'root'}, {k: v for k, v in b[0].items() if k != 'root'})
+        self.assertEqual(a[1], b[1])
+
+    def test_different_seeds_give_different_patients(self):
+        infos = [r[0] for r in self.runs[:4]]
+        for key in ('name', 'dob', 'weight_kg'):
+            self.assertEqual(len({i[key] for i in infos}), 4, key)
+        for a in range(4):
+            for b in range(a):
+                same = set(self.runs[a][1]) & set(self.runs[b][1])
+                self.assertLess(len(same), 6, sorted(same))      # the Apple Health export has a fixed name
 
 
 if __name__ == '__main__':
