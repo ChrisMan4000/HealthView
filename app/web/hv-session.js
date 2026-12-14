@@ -5,6 +5,9 @@ var pinBuf = '', setupFirst = null, pinMode = 'unlock', lockTimer = null, ringRu
 function ringLoop() {
   var c = $('lockRing'); if (!c || !ringRun) return;
   var f = fitCanvas(c), g = f.g, W = f.w, H = f.h, t = performance.now() / 1000, cx = W / 2, cy = H * .34, Rr = Math.min(W, H) * .17;
+  /* ring must end above the title + PIN boxes (phones): smaller ring, moved up */
+  var lb = $('lockBox'), bt = lb ? lb.getBoundingClientRect().top : H;
+  if (cy + Rr * 1.18 > bt - 8) { Rr = Math.max(24, Math.min(Rr, (bt - 16) / 2.36)); cy = bt - 8 - Rr * 1.18; }
   g.clearRect(0, 0, W, H); g.lineWidth = 2;
   for (var k = 0; k < 4; k++) {
     var rr = Rr * (1 - k * .16), sp = (k % 2 ? -1 : 1) * (0.3 + k * .15);
