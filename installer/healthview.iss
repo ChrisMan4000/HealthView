@@ -431,8 +431,12 @@ begin
     { stop the server first, otherwise Windows keeps its files locked }
     if FileExists(ExpandConstant('{app}\stop-healthview.ps1')) then
       Exec(PsExe, '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + ExpandConstant('{app}\stop-healthview.ps1') + '"', '', SW_HIDE, ewWaitUntilTerminated, Rc);
+    { any other Python still running from the app folder keeps .venv\Scripts\python.exe locked: stop it, so the folder is fully removed }
+    Exec(PsExe, '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Get-Process python*,pythonw* -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ''' + ExpandConstant('{app}') + '\*'' } | Stop-Process -Force -ErrorAction SilentlyContinue"', '', SW_HIDE, ewWaitUntilTerminated, Rc);
     DeleteFile(ExpandConstant('{userdesktop}\HealthView.lnk'));
     DeleteFile(ExpandConstant('{userprograms}\HealthView.lnk'));
+    { same folders the installer used (Desktop may be redirected to OneDrive) }
+    Exec(PsExe, '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "foreach ($f in ''Desktop'',''Programs'') { Remove-Item -LiteralPath (Join-Path ([Environment]::GetFolderPath($f)) ''HealthView.lnk'') -Force -ErrorAction SilentlyContinue }"', '', SW_HIDE, ewWaitUntilTerminated, Rc);
   end;
 end;
 

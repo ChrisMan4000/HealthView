@@ -68,33 +68,58 @@ function renderDiag() {
   }
 }
 
-/* ---- archive */
-var ARCHHITS = [], ARCHROWS = [];
+/* ---- vaccinations (Impfungen): entries from data/impfungen.json (typed in from the ImpfPass), next dose per STIKO rules
+   checked 18.12.2026: Td every 10 y; influenza, pneumococcus, zoster from 60; COVID yearly from 75 (STIKO 07/2026); RSV from 75.
+   General info, not medical advice. */
+var IMPF = {};
 function ccol(k) { return (CAT[k] || ['', '#8aa4b0'])[1]; }
-function drawArchive() {
-  var c = $('cArch'), f = fitCanvas(c), g = f.g, W = f.w, H = f.h, files = D.files.filter(function (x) { return !x.dup; });
-  g.clearRect(0, 0, W, H); ARCHHITS = []; ARCHROWS = [];
-  var cats = {}, yc = {}; files.forEach(function (x) { cats[x.cat] = (cats[x.cat] || 0) + 1; var y = (x.date || '????').slice(0, 4); (yc[y] = yc[y] || {})[x.cat] = (yc[y][x.cat] || 0) + 1; });
-  var keys = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; }), ys = Object.keys(yc).filter(function (y) { return /^\d{4}$/.test(y); }).sort(), tot = files.length;
-  {
-    var L = 104, T = 14, ch = (H - T - 4) / keys.length, cw = (W - L - 4) / ys.length, mx = 1;
-    ys.forEach(function (y) { keys.forEach(function (k) { mx = Math.max(mx, yc[y][k] || 0); }); });
-    ys.forEach(function (y, j) { if (ys.length < 16 || j % 2 === 0) tx(g, "'" + y.slice(2), L + cw * j + cw / 2, 10, 9, DIM, 'center'); });
-    keys.forEach(function (k, i) { ARCHROWS.push({y: T + i * ch, h: ch, k: k}); tx(g, (CAT[k] || [k])[0], L - 5, T + i * ch + ch / 2 + 4, Math.min(10, ch - 1), ccol(k), 'right');
-      ys.forEach(function (y, j) { var n = yc[y][k] || 0; g.fillStyle = n ? ccol(k) : 'rgba(25,211,255,.04)'; g.globalAlpha = n ? .2 + .8 * Math.sqrt(n / mx) : 1;
-        g.fillRect(L + cw * j + 1, T + i * ch + 1, cw - 2, ch - 2); g.globalAlpha = 1; if (n && cw > 16 && ch > 10) tx(g, String(n), L + cw * j + cw / 2, T + i * ch + ch / 2 + 4, 9, '#fff', 'center');
-        if (n) ARCHHITS.push({x: L + cw * j, y: T + i * ch, w: cw, h: ch, k: k, t: [(CAT[k] || [k])[0] + ' ' + y, n + ' FILE(S) // CLICK FOR SUMMARY']}); }); });
-  }
+function impfD(s) { return !s ? '?' : s.length === 4 ? s : fmtD(s); }
+function impfAdd(d, y) { var p = d.split('-'); return (+p[0] + y) + (p[1] ? '-' + p[1] : '') + (p[2] ? '-' + p[2] : ''); }
+function impfRows() {
+  var a = age((D.person || {}).dob), by = {}, out = [], today = new Date().toISOString().slice(0, 10), dob = (D.person || {}).dob;
+  (IMPF.items || []).forEach(function (x) { by[x.key] = (x.doses || []).slice().sort(function (p, q) { return p.date < q.date ? -1 : 1; }); });
+  function last(k) { var d = by[k] || []; return d.length ? d[d.length - 1].date : null; }
+  function at(y) { return dob ? (+dob.slice(0, 4) + y) + dob.slice(4) : null; }
+  function row(k, en, de, st, nx, nxDe, note, noteDe) { var d = by[k] || []; out.push({k: k, en: en, de: de, st: st, n: d.length, last: last(k), vac: d.length ? d[d.length - 1].vaccine : '', nx: nx, nxDe: nxDe || nx, note: note || '', noteDe: noteDe || note || ''}); }
+  function due(d) { return d && d <= today ? 0 : d && d <= impfAdd(today, 1) ? 1 : 3; }
+  var td = last('tdap'), tdN = td ? impfAdd(td, 10) : null;
+  row('tdap', 'Tetanus / Diphtheria / Pertussis / Polio', 'Tetanus / Diphtherie / Keuchhusten / Polio', td ? due(tdN) : 0,
+    td ? 'Booster ' + impfD(tdN) : 'No dose on file: ask doctor', td ? 'Auffrischung ' + impfD(tdN) : 'Keine Impfung erfasst: Arzt fragen', 'Td booster every 10 years (STIKO).', 'Td-Auffrischung alle 10 Jahre (STIKO).');
+  if (by.mmr) row('mmr', 'Measles / Mumps / Rubella', 'Masern / Mumps / Röteln', 4, 'Done, no booster', 'Erledigt, keine Auffrischung', 'Born after 1970: 1 dose as adult is enough.', 'Nach 1970 geboren: 1 Dosis als Erwachsener reicht.');
+  if (by.hepab) { var hn = by.hepab.length; row('hepab', 'Hepatitis A + B (travel)', 'Hepatitis A + B (Reise)', hn >= 3 ? 4 : 1,
+    hn >= 3 ? 'Series complete' : hn + ' of 3 doses on file', hn >= 3 ? 'Serie komplett' : hn + ' von 3 Dosen erfasst',
+    hn >= 3 ? 'No routine booster.' : 'The A+B combo vaccine needs 3 doses. Ask doctor: 3rd dose or antibody test (Anti-HBs).',
+    hn >= 3 ? 'Keine Routine-Auffrischung.' : 'Der A+B-Kombiimpfstoff braucht 3 Dosen. Arzt fragen: 3. Dosis oder Titer (Anti-HBs).'); }
+  if (by.yf) { var yN = impfAdd(by.yf[0].date, 10); row('yf', 'Yellow fever (travel)', 'Gelbfieber (Reise)', 3, 'Before travel from ' + impfD(yN), 'Vor Reise ab ' + impfD(yN),
+    'Certificate valid for life. STIKO: 1 booster before new travel to risk area, 10+ years after 1st dose.', 'Zertifikat lebenslang gültig. STIKO: 1x Auffrischung vor neuer Reise ins Risikogebiet, ab 10 Jahren nach 1. Dosis.'); }
+  var fl = last('flu'), f60 = at(60);
+  row('flu', 'Influenza (flu)', 'Grippe (Influenza)', a != null && a >= 60 ? (fl && fl >= (new Date().getFullYear() - (new Date().getMonth() < 8 ? 1 : 0)) + '-08' ? 4 : 0) : 3,
+    a != null && a >= 60 ? 'Every autumn (Oct-Nov)' : 'Yearly from ' + (f60 ? f60.slice(0, 4) : '60') + ' (60 y)', a != null && a >= 60 ? 'Jeden Herbst (Okt-Nov)' : 'Jährlich ab ' + (f60 ? f60.slice(0, 4) : '60') + ' (60 J.)',
+    'STIKO: yearly from 60, earlier only with risk (chronic illness, job). Free if wanted.', 'STIKO: jährlich ab 60, früher nur bei Risiko (chron. Krankheit, Beruf). Auf Wunsch möglich.');
+  var c75 = at(75);
+  row('covid', 'COVID-19', 'COVID-19', a != null && a >= 75 ? 0 : 4, a != null && a >= 75 ? 'Yearly, late summer' : 'No routine booster until ' + (c75 ? c75.slice(0, 4) : '75'),
+    a != null && a >= 75 ? 'Jährlich, Spätsommer' : 'Keine Routine-Auffrischung bis ' + (c75 ? c75.slice(0, 4) : '75'),
+    'STIKO 07/2026: yearly only from 75 or with risk factors.', 'STIKO 07/2026: jährlich nur ab 75 oder mit Risikofaktoren.');
+  [['pneumo', 'Pneumococcus', 'Pneumokokken', 60, 'Once from 60 (PCV20).', 'Einmal ab 60 (PCV20).'], ['zoster', 'Shingles (Shingrix, 2 doses)', 'Gürtelrose (Shingrix, 2 Dosen)', 60, 'From 60 (from 50 with risk).', 'Ab 60 (ab 50 bei Risiko).'],
+    ['rsv', 'RSV', 'RSV', 75, 'Once from 75 (from 60 with risk).', 'Einmal ab 75 (ab 60 bei Risiko).']].forEach(function (r) {
+    if (by[r[0]]) return; var w = at(r[3]), ok = a != null && a >= r[3];
+    row(r[0], r[1], r[2], ok ? 0 : 3, ok ? 'Due now' : 'Due ' + (w ? impfD(w) : 'at ' + r[3]), ok ? 'Jetzt fällig' : 'Fällig ' + (w ? impfD(w) : 'ab ' + r[3]), r[4], r[5]); });
+  return out.sort(function (p, q) { return p.st - q.st; });
 }
-function archEvents() { var c = $('cArch');
-  c.addEventListener('mousemove', function (e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, h = ARCHHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; })[0];
-    if (h) showTip(e.clientX, e.clientY, h.t); else hideTip(); });
-  function rowAt(e) { var r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    var h = ARCHHITS.filter(function (q) { return x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; })[0]; if (h) return h.k;
-    if (x < 104) { var q = ARCHROWS.filter(function (z) { return y >= z.y && y < z.y + z.h; })[0]; return q ? q.k : null; } return null; }
-  c.addEventListener('mousemove', function (e) { c.style.cursor = rowAt(e) ? 'pointer' : ''; });
-  c.addEventListener('click', function (e) { var k = rowAt(e); if (k) openCatSummary(k); });
-  c.addEventListener('mouseleave', hideTip); }
+function renderImpf() {
+  var box = clear($('impf')), de = window.HV_lang && HV_lang() === 'de', rows = impfRows();
+  var ST = [[de ? 'ÜBERFÄLLIG' : 'OVERDUE', R], [de ? 'PRÜFEN' : 'CHECK', O], [de ? 'BALD' : 'SOON', Y], [de ? 'SPÄTER' : 'LATER', '#7fdcff'], [de ? 'OK' : 'OK', G]];
+  [0, 1, 2, 3, 4].forEach(function (s) {
+    var g = rows.filter(function (r) { return r.st === s; }); if (!g.length) return; gh(box, ST[s][0], ST[s][1], g.length);
+    g.forEach(function (r) { var it = el('div', 'it sev'), a2 = el('div', 'a'); it.style.setProperty('--sc', ST[s][1]); it.style.cursor = 'default';
+      a2.appendChild(el('span', 'lbl', de ? r.de : r.en)); a2.appendChild(el('span', 'val', de ? r.nxDe : r.nx)); it.appendChild(a2);
+      it.appendChild(el('div', 'sub', (r.last ? (de ? 'ZULETZT ' : 'LAST ') + impfD(r.last) + (r.vac ? ' // ' + r.vac : '') + ' // ' + r.n + (de ? ' DOSIS/EN' : ' DOSE(S)') : (de ? 'NICHT IM IMPFPASS' : 'NOT IN IMPFPASS'))));
+      it.appendChild(el('div', 'sub', de ? r.noteDe : r.note)); box.appendChild(it); });
+  });
+  box.appendChild(el('div', 'hint', de ? 'AUS DEN IMPFPASS-FOTOS (STAND ' + impfD(IMPF.checked) + ') // REGELN: STIKO 2026 // ALLGEMEINE INFO, KEINE DIAGNOSE // BLUTGRUPPE: NICHT IM IMPFPASS'
+    : 'FROM IMPFPASS PHOTOS (AS OF ' + impfD(IMPF.checked) + ') // RULES: STIKO 2026 // GENERAL INFO, NOT A DIAGNOSIS // BLOOD TYPE: NOT IN IMPFPASS'));
+}
+function impfEvents() { window.addEventListener('hv-lang', function () { if (D && pv('pImpf')) renderImpf(); }); }
 
 /* ---- document intel */
 var PIC = {doctor: ['⚕', '#7fdcff', 'DOCTORS'], hospital: ['✚', '#ff4d4d', 'HOSPITALS / CLINICS'], lab: ['⚗', '#ff9a3d', 'LABS'], practice: ['▣', '#8fe6b8', 'PRACTICES / MVZ'],
@@ -178,6 +203,12 @@ function futureItems() {
   if (a >= 45) add({pr: 3, t: 'Vaccination check (STIKO)', de: 'Impfstatus prüfen (STIKO)', why: 'Tetanus/diphtheria/whooping cough booster every 10 years. From age 60: flu every autumn, pneumococcal once, shingles, COVID booster.', deWhy: 'Impfstatus prüfen: Td(ap)-Auffrischung alle 10 Jahre; ab 60 Influenza jährlich, Pneumokokken, Herpes zoster, COVID-19.',
     when: a < 60 ? 'Booster now if due; the 60+ vaccines in ' + (60 - a) + ' year(s)' : 'Now', deWhen: a < 60 ? 'Td(ap) bei Fälligkeit; Ü60-Impfungen in ' + (60 - a) + ' Jahr(en)' : 'jetzt', cost: '0 € (statutory insurance, STIKO recommendation)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['BMG: vaccinations', 'https://www.bundesgesundheitsministerium.de/schutzimpfungen.html']]});
   if (male && a < 65) add({pr: 3, t: 'Aorta ultrasound at 65 (once)', de: 'Ultraschall der Bauchaorta ab 65 (einmalig)', why: 'Men from 65 get a one-time ultrasound for an aortic bulge (aneurysm). Coming in ' + (65 - a) + ' year(s).', deWhy: 'Einmaliges Aorten-Screening für Männer ab 65.', when: 'At age 65', deWhen: 'mit 65 Jahren', cost: '0 € (statutory insurance)', deCost: 'Kassenleistung, 0 €', lo: 0, hi: 0, src: [['G-BA: aortic aneurysm screening', 'https://www.g-ba.de/themen/methodenbewertung/erwachsene/aneurysmen-bauchaorta/']]});
+  /* vaccinations that need action (IMPFUNGEN box: OVERDUE / CHECK) also go on the check-up list */
+  if (IMPF && IMPF.items) impfRows().filter(function (r) { return r.st <= 1; }).forEach(function (r) {
+    var ld = r.last ? ' Last dose: ' + impfD(r.last) + '.' : '', ldDe = r.last ? ' Letzte Dosis: ' + impfD(r.last) + '.' : '';
+    add({pr: r.st, t: 'Vaccination: ' + r.en + ' (' + r.nx + ')', de: 'Impfung: ' + r.de + ' (' + r.nxDe + ')', why: r.note + ld, deWhy: r.noteDe + ldDe,
+      when: r.st === 0 ? 'Now' : 'At the next visit', deWhen: r.st === 0 ? 'zeitnah' : 'beim nächsten Termin', cost: 'Usually 0 € (travel vaccines: often self-pay)', deCost: 'meist Kassenleistung (Reiseimpfungen oft Selbstzahler)',
+      lo: 0, hi: 0, src: [['G-BA: STIKO recommendations 2026', 'https://www.g-ba.de/downloads/39-261-7742/2026-03-19_SI-RL_STIKO-Empfehlungen-Januar-2026.pdf']]}); });
   items.sort(function (x, y) { return x.pr - y.pr; });
   return items;
 }
@@ -192,7 +223,7 @@ var FGP = /hausarzt|allgemeinmed|innere|internist|hausärzt/i, FICON = [[/blood 
 function fdocFor(x, tx) {
   var pv = (D.providers || []).filter(function (p) { return /doctor|practice|hospital/.test(p.type); }), spec = FSP.filter(function (s) { return s[0].test(x.t); })[0], tries = spec ? [[spec[1], spec[2]], [FGP, 'FAMILY DOCTOR']] : [[FGP, 'FAMILY DOCTOR']];
   function score(p, re) { var n = re.test(p.name || '') ? 5 : 0; (p.files || []).slice(0, 20).forEach(function (id) { if (re.test((tx[id] || '').slice(0, 2500))) n++; }); return n; }
-  for (var i = 0; i < tries.length; i++) { var best = null, bs = 0; pv.forEach(function (p) { var s = score(p, tries[i][0]); if (s > bs) { bs = s; best = p; } }); if (best) return {p: best, kind: tries[i][1], c: contactOf(best, tx)}; }
+  for (var i = 0; i < tries.length; i++) { var best = null, bs = 0; pv.forEach(function (p) { if (tries[i][0] === FGP && p.type === 'hospital') return; var s = score(p, tries[i][0]); if (s > bs) { bs = s; best = p; } }); if (best) return {p: best, kind: tries[i][1], c: contactOf(best, tx)}; }
   var top = pv.sort(function (a, b) { return b.n - a.n; })[0]; return top ? {p: top, kind: 'MOST-VISITED DOCTOR (GUESS)', c: contactOf(top, tx)} : null;
 }
 function futureMail(items, doc) {
