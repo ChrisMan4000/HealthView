@@ -133,5 +133,5 @@ function buildOpts() {
 }
 function renderPanel(id) {
   if (!D) return;
-  ({pTime: drawTimeline, pCore: renderCore, pLab: renderMarkers, pAlert: renderAlerts, pDiag: renderDiag, pAct: drawActivity, pArch: drawArchive, pProv: drawCosts, pFut: renderFuture, pBody: bodyLayout}[id] || function () {})();
+  ({pTime: drawTimeline, pCore: renderCore, pLab: renderMarkers, pAlert: renderAlerts, pDiag: renderDiag, pAct: drawActivity, pImpf: renderImpf, pProv: drawCosts, pFut: renderFuture, pBody: bodyLayout}[id] || function () {})();
 }

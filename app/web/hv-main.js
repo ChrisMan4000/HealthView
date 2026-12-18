@@ -335,7 +335,7 @@ function chatInit() {
 function chatReset() { CHAT.msgs = []; CHAT.started = false; CHAT.ready = false; if (CHAT.poll) { clearInterval(CHAT.poll); CHAT.poll = null; } $('chatLog').textContent = ''; $('chat').classList.remove('open'); chatSt(''); $('chatIn').disabled = false; $('chatGo').disabled = false; $('chatIn').value = ''; }
 
 function init() {
-  chatInit(); drawBg(); startLock(); tlEvents(); labEvents(); coreEvents(); archEvents(); costEvents(); bodyEvents();
+  chatInit(); drawBg(); startLock(); tlEvents(); labEvents(); coreEvents(); impfEvents(); costEvents(); bodyEvents();
   window.addEventListener('resize', onResize);
   // heartbeat: server stops itself when this tab is closed
   function hb() { try { fetch('/api/hb', {cache: 'no-store'}).catch(function () { /* heartbeat: a missed one is harmless */ }); } catch (e) { /* same */ } }

@@ -184,7 +184,7 @@ function settings() {
 /* ---------------- clock, resize, idle lock */
 function tick() { var n = new Date(); $('clock').textContent = n.toLocaleDateString('de-DE') + '  ' + n.toLocaleTimeString('de-DE'); }
 var rzT = null;
-function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { drawBg(); if (!$('app').hidden) { framePanels(); if (D) { if (pv('pTime')) drawTimeline(); if (pv('pLab')) renderMarkers(); if (pv('pAct')) drawActivity(); if (pv('pArch')) drawArchive(); if (pv('pProv')) drawCosts(); if (pv('pBody')) bodyLayout(); } } }, 120); }
+function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { drawBg(); if (!$('app').hidden) { framePanels(); if (D) { if (pv('pTime')) drawTimeline(); if (pv('pLab')) renderMarkers(); if (pv('pAct')) drawActivity(); if (pv('pProv')) drawCosts(); if (pv('pBody')) bodyLayout(); } } }, 120); }
 
 /* ---------------- header title (same look as the J.A.R.V.I.S. HUD title: spaced orange letters, glow, white shine sweep) */
 var TITLE_RUN = false;

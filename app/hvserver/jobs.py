@@ -68,4 +68,6 @@ def build_demo() -> dict[str, Any]:
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=240, creationflags=flags)
         if r.returncode != 0 or not (DEMO_DATA / 'data.json').exists():
             raise RuntimeError('demo scan failed: ' + (r.stderr or b'').decode('utf-8', 'ignore')[-200:])
+        # invented ImpfPass record for the IMPFUNGEN box (the real one lives only in data/impfungen.json)
+        (DEMO_DATA / 'impfungen.json').write_text(json.dumps(info.pop('impf', {})), encoding='utf-8')
         return info

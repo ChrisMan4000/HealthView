@@ -499,8 +499,13 @@ def _imaging(w: _World) -> None:
         _pdf(w, w.path('Bildgebung', stem, d), inst, _fill(rnd, title), lines)
 
 
-def _vaccines(w: _World) -> None:
+IMPF_KEYS = [('Tetanus', 'tdap'), ('Masern', 'mmr'), ('Influenza', 'flu'), ('Corona', 'covid'), ('Hepatitis', 'hepab'), ('Herpes', 'zoster'), ('Pneumo', 'pneumo')]
+
+
+def _vaccines(w: _World) -> list[dict[str, Any]]:
+    """Writes the vaccination PDFs and returns the same invented doses as an ImpfPass record for the IMPFUNGEN box."""
     rnd = w.rnd
+    doses: dict[str, list[dict[str, str]]] = {}
     doc, inst = w.doctor('gp')
     age = (w.today - w.dob).days // 365
     pool = [v for v in VACCINES if 'Zoster' not in v[0] and 'Hochdosis' not in v[1] and 'Pneumo' not in v[0] or age >= 60]
@@ -510,6 +515,10 @@ def _vaccines(w: _World) -> None:
             w.who(), 'Impfdatum: ' + _de(d), '', 'Impfung: ' + vacc, 'Impfstoff: ' + product,
             'Dosis: %s' % rnd.choice(['1. Dosis', '2. Dosis', '3. Dosis', 'Auffrischung']), 'Impfstelle: ' + _fill(rnd, rnd.choice(VACC_AREA)),
             'Chargennummer: %s%s%04d' % (rnd.choice('ABCDEFGH'), rnd.choice('KLMNPRT'), rnd.randint(1, 9999)), '', doc])
+        key = next((k for t, k in IMPF_KEYS if vacc.startswith(t)), None)
+        if key:
+            doses.setdefault(key, []).append({'date': d.isoformat(), 'vaccine': product})
+    return [{'key': k, 'doses': v} for k, v in doses.items()]
 
 
 def _invoices(w: _World) -> None:
@@ -782,7 +791,7 @@ def _apple_xml(rnd: random.Random, female: bool, dob: dt.date, h_m: float, weigh
 # ---------------------------------------------------------------- the patient
 def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
     """Write the demo files into dest. Random person unless seed is given (same seed, same person).
-    Returns {'name', 'sex', 'dob', 'root', 'weight_kg', 'weight_date'}."""
+    Returns {'name', 'sex', 'dob', 'root', 'weight_kg', 'weight_date', 'impf'} (impf = invented ImpfPass record)."""
     rnd = random.Random(seed)
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
@@ -802,7 +811,7 @@ def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
     _labs(w)
     _letters(w)
     _imaging(w)
-    _vaccines(w)
+    impf = _vaccines(w)
     _invoices(w)
     _dental(w)
     _single_papers(w)
@@ -818,7 +827,8 @@ def build(dest: str | Path, seed: int | None = None) -> dict[str, Any]:
     with zipfile.ZipFile(dest / 'Apple Health' / 'export.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('apple_health_export/export.xml', xml)
     return {'name': name, 'sex': 'female' if female else 'male', 'dob': dob.isoformat(), 'root': str(dest),
-            'weight_kg': weights[-1][1], 'weight_date': weights[-1][0].isoformat()}
+            'weight_kg': weights[-1][1], 'weight_date': weights[-1][0].isoformat(),
+            'impf': {'checked': today.isoformat(), 'items': impf}}
 
 
 if __name__ == '__main__':

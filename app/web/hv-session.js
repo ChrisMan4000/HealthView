@@ -105,7 +105,7 @@ function startLock() {
 }
 
 /* ---------------- data + scan */
-function loadData() { return api('/api/data').then(function (r) { return r.json(); }).then(function (d) { D = d; TEXTS = null; renderAll(); }); }
+function loadData() { return Promise.all([api('/api/data').then(function (r) { return r.json(); }), api('/api/impf').then(function (r) { return r.json(); }).catch(function () { return {}; })]).then(function (a) { D = a[0]; IMPF = a[1] || {}; TEXTS = null; renderAll(); }); }
 var scanTimer = null;
 function pollScan(first) {
   clearTimeout(scanTimer); if (!TOKEN) return;

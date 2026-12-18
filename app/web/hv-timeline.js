@@ -7,7 +7,7 @@ function renderAll() {
   panelVis();
   renderHeader(); renderLane();
   if (pv('pTime')) drawTimeline(); if (pv('pCore')) renderCore(); if (pv('pLab')) renderMarkers(); if (pv('pAlert')) renderAlerts();
-  if (pv('pDiag')) renderDiag(); if (pv('pAct')) drawActivity(); if (pv('pArch')) drawArchive(); if (pv('pFut')) renderFuture(); if (pv('pProv')) renderIntel(); if (pv('pBody')) bodyLayout();
+  if (pv('pDiag')) renderDiag(); if (pv('pAct')) drawActivity(); if (pv('pImpf')) renderImpf(); if (pv('pFut')) renderFuture(); if (pv('pProv')) renderIntel(); if (pv('pBody')) bodyLayout();
 }
 /* a panel only shows when there is data for it; the grid then flows without gaps */
 function pv(id) { var s = $(id); return !!s && !s.hidden; }
@@ -15,7 +15,7 @@ function panelVis() {
   var L = D.labs || [], act = D.activity || {}, p = D.person || {}, nf = (D.files || []).length, dg = (D.diagnoses || []).length, ql = (D.quals || []).length;
   var hasAct = Object.keys(act).some(function (k) { return act[k] && act[k].length; });
   var v = {pTime: (D.events || []).length > 0, pBody: L.length > 0 || dg > 0 || ql > 0, pCore: L.length > 0 || hasAct || !!p.dob || !!p.weight, pLab: L.length > 0, pAlert: L.length > 0,
-    pDiag: dg > 0 || ql > 0, pAct: hasAct, pArch: nf > 0, pFut: nf > 0 || dg > 0 || L.length > 0 || !!p.dob, pProv: (D.providers || []).length > 0 || (D.costs || []).length > 0};
+    pDiag: dg > 0 || ql > 0, pAct: hasAct, pImpf: !!(IMPF && (IMPF.items || []).length), pFut: nf > 0 || dg > 0 || L.length > 0 || !!p.dob, pProv: (D.providers || []).length > 0 || (D.costs || []).length > 0};
   var hid = false, any = false;
   Object.keys(v).forEach(function (id) { var s = $(id); if (s) { s.hidden = !v[id]; if (!v[id]) hid = true; else any = true; } });
   $('grid').classList.toggle('flow', hid); $('app').classList.toggle('flow', hid);

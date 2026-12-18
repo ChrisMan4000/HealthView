@@ -2,11 +2,11 @@
 (function () {
   'use strict';
   var KEY = 'hv_lang';
-  /* start language: what the user last picked here, else the language chosen in the setup (hv-lang.js), else the browser */
+  /* start language: what the user last picked here, else the language chosen in the setup (hv-lang.js), else German */
   function fallback() {
     var w = (window.HV_LANG_DEFAULT || '').toLowerCase();
     if (w === 'de' || w === 'en') return w;
-    return (navigator.language || 'en').toLowerCase().indexOf('de') === 0 ? 'de' : 'en';
+    return 'de';   /* default: German (the DE/EN button switches) */
   }
   var lang = 'en';
   try {

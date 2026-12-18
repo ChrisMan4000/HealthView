@@ -70,9 +70,9 @@ a{color:var(--c2)}
 @media (min-aspect-ratio:21/9){#app{overflow:hidden}#grid{flex:1;min-height:0;grid-template-columns:1fr 1.6fr 1.45fr 1.3fr 1.3fr;grid-template-rows:.8fr .5fr 1fr .35fr .8fr auto;
   grid-template-areas:"time time body diag alert" "core lab body diag alert" "core lab body diag fut" "arch lab body prov fut" "arch act body prov fut" "arch act chat prov fut"}
   #grid #chat{grid-area:chat;position:static;width:auto;margin:0;align-self:end;min-width:0}
-  #grid:not(.flow) #pArch,#grid:not(.flow) #pAct{height:auto;align-self:stretch}#grid.flow #chat{grid-area:auto;grid-column:1/-1}}
+  #grid:not(.flow) #pImpf,#grid:not(.flow) #pAct{height:auto;align-self:stretch}#grid.flow #chat{grid-area:auto;grid-column:1/-1}}
 #pBody{grid-area:body}#pTime{grid-area:time}#pCore{grid-area:core}#pLab{grid-area:lab}#pAlert{grid-area:alert}
-#pDiag{grid-area:diag}#pProv{grid-area:prov}#pAct{grid-area:act}#pArch{grid-area:arch}#pFut{grid-area:fut}
+#pDiag{grid-area:diag}#pProv{grid-area:prov}#pAct{grid-area:act}#pImpf{grid-area:arch}#pFut{grid-area:fut}
 .pn{position:relative;min-width:0;min-height:0}
 .pn>canvas.fr{position:absolute;left:-14px;top:-14px;pointer-events:none;z-index:0}
 .pn>.pc{position:absolute;inset:44px 14px 12px 18px;z-index:1;min-height:0}
@@ -326,7 +326,7 @@ button,.ib{touch-action:manipulation}
 #grid.flow .pn{grid-area:auto;height:400px}
 #grid.flow #pTime{grid-column:1/-1;height:270px}
 #grid.flow #pBody{height:660px}
-#grid.flow #pLab,#grid.flow #pArch{grid-column:span 2}
+#grid.flow #pLab,#grid.flow #pImpf{grid-column:span 2}
 #grid.flow #pLab{height:640px}
 #grid.flow #pFut{grid-column:span 2;height:520px}
 #grid.flow #pProv{grid-column:span 2;height:480px}
@@ -339,7 +339,7 @@ button,.ib{touch-action:manipulation}
 }
 @media (max-width:700px){
   #grid.flow{grid-template-columns:minmax(0,1fr)}
-  #grid.flow .pn,#grid.flow #pLab,#grid.flow #pArch,#grid.flow #pFut,#grid.flow #pProv,#grid.flow #pTime{grid-column:1/-1}
+  #grid.flow .pn,#grid.flow #pLab,#grid.flow #pImpf,#grid.flow #pFut,#grid.flow #pProv,#grid.flow #pTime{grid-column:1/-1}
   #grid.flow #pTime{height:240px}
   #grid.flow #pBody{height:480px}
   #grid.flow #pFut{height:700px}
@@ -425,7 +425,7 @@ button,.ib{touch-action:manipulation}
 #fut .tile.s2 .dc,#fut .tile.s3 .dc{flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
 @media(max-width:700px){#fut .tile.s2,#fut .tile.s3{grid-column:auto}#fut .tile.s2 .items,#fut .tile.s3 .items{grid-template-columns:1fr}}
 /* activity + archive 20 % less high */
-@media(min-width:1101px){#grid:not(.flow) #pArch,#grid:not(.flow) #pAct{align-self:start;height:80%}}
+@media(min-width:1101px){#grid:not(.flow) #pImpf,#grid:not(.flow) #pAct{align-self:start;height:80%}}
 
 /* popups: size to content, easier to read */
 .modal.sm{width:min(96vw,40rem)}.modal.md{width:min(96vw,54rem)}
@@ -513,7 +513,7 @@ button,.ib{touch-action:manipulation}
 #fut .ft .tb2 .fbtn{text-align:center;padding:5px 9px}
 @container (min-width:600px){#fut .tile.s2 .items,#fut .tile.s3 .items{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fut .ft .tb2{flex-direction:row}}
 
-@media (min-aspect-ratio:21/9){#grid:not(.flow) #pArch,#grid:not(.flow) #pAct{height:auto;align-self:stretch}}
+@media (min-aspect-ratio:21/9){#grid:not(.flow) #pImpf,#grid:not(.flow) #pAct{height:auto;align-self:stretch}}
 /* future tiles v3: compact */
 #fut .tile{gap:6px}
 #fut .tile.s2,#fut .tile.s3{padding:9px 11px 8px}
@@ -546,7 +546,7 @@ button,.ib{touch-action:manipulation}
   #cLab{flex:none;height:260px;min-height:0}
   #mInfo{max-height:none;overflow:visible;-webkit-mask-image:none;mask-image:none}
   #mList{max-height:220px}
-  #pArch .pc{height:340px}
+  #pImpf .pc{height:340px}
   #pAct .pc{height:320px}
   #alerts{flex:none}
   #pAlert .scroll,#pDiag .scroll,#pFut .scroll,#fProv{max-height:70vh}

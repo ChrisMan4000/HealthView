@@ -40,6 +40,10 @@ class DataRoutes(BaseHandler):
     def _get_texts(self, req: Req) -> None:
         self._send_json_file(req.data_dir / 'texts.json')
 
+    def _get_impf(self, req: Req) -> None:
+        """Vaccination record typed in by hand from the ImpfPass (data/impfungen.json). Private: never in demo or public data."""
+        self._send_json_file(req.data_dir / 'impfungen.json')
+
     def _get_medline(self, req: Req) -> None:
         # Live info: sends ONLY the public ICD-10 code to MedlinePlus (US gov). No name, no data.
         code = re.sub(r'[^A-Za-z0-9.]', '', req.arg('code'))[:8]
