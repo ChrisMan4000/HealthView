@@ -104,6 +104,7 @@ function doctorReport() {
 }
 
 /* ---------------- settings */
+var SET_TAB = null;
 function settings() {
   var p = (D && D.person) || {}, root = drawer('SETTINGS', 'HEALTHVIEW ' + VERSION + ' // SAVED IN THE HEALTHVIEW FOLDER', settings), b = root; fitModal(root, 'md');
   var tabBar = el('div', 'stabs'), P = {}, TB = {};
@@ -113,6 +114,7 @@ function settings() {
     var bt = el('button', '', t[1]); bt.onclick = function () { Object.keys(P).forEach(function (k) { P[k].hidden = k !== t[0]; TB[k].classList.toggle('on', k === t[0]); }); }; TB[t[0]] = bt; tabBar.appendChild(bt); });
   function card(pane, title) { var c = el('div', 'scard'); c.appendChild(el('h4', '', title)); pane.appendChild(c); return c; }
   P.profile.hidden = false; TB.profile.classList.add('on');
+  if (SET_TAB && TB[SET_TAB]) TB[SET_TAB].onclick(); SET_TAB = null;   // ECO / RESET rebuild the drawer on the DISPLAY tab
   if (!DEMO) {
     b = card(P.folders, 'HEALTH FOLDERS');
     b.appendChild(el('div', 'hint', 'HEALTHVIEW READS EVERY FOLDER IN THIS LIST (WITH ALL SUBFOLDERS). IT NEVER CHANGES YOUR FILES.'));
@@ -168,23 +170,34 @@ function settings() {
   var ol2 = el('ol'); ['Open your Krankenkasse ePA app (e.g. TK-App > TK-Safe, AOK Mein Leben).', 'Open a document (Arztbrief, Befund, Laborbefund, Medikationsplan).', 'Download / share it as PDF.',
     'Save it to your Health folder > ePA.', 'Click RESCAN. New PDFs are read, old ones are skipped.'].forEach(function (t) { ol2.appendChild(el('li', '', t)); });
   b.appendChild(ol2); b.appendChild(el('div', 'hint', 'THE ePA HAS NO INTERFACE FOR OTHER APPS. SAVING THE PDFs IS THE SAFE WAY.'));
+  b = card(P.display, 'SAVE RAM + CPU');
+  var DS = Object.assign({}, DISP);
+  function seg(title, hint, opts, key) { var w = el('div', 'dial'), h = el('div', 'dh'); h.appendChild(el('span', '', title)); w.appendChild(h); var row = el('div', 'seg'), hn = el('div', 'hint', '');
+    opts.forEach(function (o) { var bt = el('button', DS[key] === o[0] ? 'on' : '', o[1]); bt.onclick = function () { DS[key] = o[0]; row.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === bt); }); hn.textContent = o[2]; saveDS(); }; row.appendChild(bt); if (DS[key] === o[0]) hn.textContent = o[2]; });
+    w.appendChild(row); w.appendChild(hn); b.appendChild(w); }
+  var eco = el('button', '', 'ECO MODE (LOWEST USE)'); eco.onclick = function () { DS = Object.assign({}, DISP_ECO); saveDS(); drawer.noPush = true; SET_TAB = 'display'; settings(); };
+  b.appendChild(el('div', 'hint', 'ONE CLICK: SIMPLE BODY, NO ANIMATIONS, 15 FPS. SAVED IN THIS BROWSER.')); b.appendChild(eco);
+  seg('BODY MODEL', '', [['3d', '3D', '3D body (three.js + 11 MB model). Most RAM and graphics card.'], ['2d', '2D PICTURE', 'Turning picture, no 3D. Less RAM.'], ['line', 'SIMPLE', 'Plain outline. Lightest. Frees the 3D memory at once.']], 'body');
+  seg('ANIMATIONS', '', [['on', 'ON', 'Title glow, rings, heartbeat move all the time.'], ['low', 'LOW', 'Everything moves at 10 FPS. Much less CPU.'], ['off', 'OFF', 'Drawn once, still. Body moves only while the mouse is on it. Least CPU.']], 'anim');
   b = card(P.display, '3D MODEL // PERFORMANCE');
-  var DS = {fps: 0, level: 3}; try { Object.assign(DS, JSON.parse(localStorage.getItem('hvDisp') || '{}')); } catch (e) {}
   var LVN = ['', 'SIMPLE', 'BALANCED', 'DETAILED', 'ULTRA'], LVT = ['', 'Fewer organs, soft picture. Coolest and fastest.', 'Main organs, normal picture.', 'All organs, sharp picture. Default.', 'All organs, sharpest picture. Needs a good graphics card.'];
-  function saveDS() { try { localStorage.setItem('hvDisp', JSON.stringify(DS)); } catch (e) {} if (window.HV3D && window.HV3D.setQuality) window.HV3D.setQuality(DS); }
+  function saveDS() { try { localStorage.setItem('hvDisp', JSON.stringify(DS)); } catch (e) {} var was = DISP.body; Object.assign(DISP, DS);
+    if (window.HV3D && window.HV3D.setQuality) window.HV3D.setQuality(DS); if (was !== DISP.body) setBodyMode(); hudKick(); }
   function dial(title, hint, min, max, step, val, fmt, on) { var w = el('div', 'dial'), h = el('div', 'dh'); h.appendChild(el('span', '', title)); var vv = el('b', '', fmt(val)); h.appendChild(vv); w.appendChild(h);
     var r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; r.oninput = function () { vv.textContent = fmt(+r.value); on(+r.value); fill(); }; w.appendChild(r);
     function fill() { r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); } fill(); var hn = el('div', 'hint', hint(val)); w.appendChild(hn); r.addEventListener('input', function () { hn.textContent = hint(+r.value); }); b.appendChild(w); return r; }
-  dial('REFRESH RATE', function (v) { return v >= 60 ? 'Follows your screen. Smoothest.' : 'Draws the 3D body ' + v + ' times per second. Lower = less heat and battery.'; }, 10, 60, 5, DS.fps > 0 ? DS.fps : 60, function (v) { return v >= 60 ? 'MAX' : v + ' FPS'; }, function (v) { DS.fps = v >= 60 ? 0 : v; saveDS(); });
+  dial('REFRESH RATE', function (v) { return v >= 60 ? 'Follows your screen. Smoothest.' : 'Draws the 3D body and all HUD animations at most ' + v + ' times per second. Lower = less heat and battery.'; }, 10, 60, 5, DS.fps > 0 ? DS.fps : 60, function (v) { return v >= 60 ? 'MAX' : v + ' FPS'; }, function (v) { DS.fps = v >= 60 ? 0 : v; saveDS(); });
   dial('MODEL COMPLEXITY', function (v) { return LVT[v]; }, 1, 4, 1, DS.level, function (v) { return v + ' // ' + LVN[v]; }, function (v) { DS.level = v; saveDS(); });
-  var live = el('div', 'live', ''), rs = el('button', '', 'RESET TO DEFAULT'); rs.onclick = function () { DS = {fps: 0, level: 3}; saveDS(); drawer.noPush = true; settings(); }; b.appendChild(live); b.appendChild(rs);
-  var lt = setInterval(function () { if (!live.isConnected) { clearInterval(lt); return; } var H3 = window.HV3D; live.textContent = H3 && H3.ready ? 'NOW: ' + H3.fps + ' FPS // ' + H3.ms + ' MS PER FRAME' : '3D NOT RUNNING (2D FALLBACK)'; }, 500);
+  var live = el('div', 'live', ''), rs = el('button', '', 'RESET TO DEFAULT'); rs.onclick = function () { DS = Object.assign({}, DISP_DEF); saveDS(); drawer.noPush = true; SET_TAB = 'display'; settings(); }; b.appendChild(live); b.appendChild(rs);
+  var lt = setInterval(function () { if (!live.isConnected) { clearInterval(lt); return; } var H3 = window.HV3D; live.textContent = H3 && H3.ready ? 'NOW: ' + H3.fps + ' FPS // ' + H3.ms + ' MS PER FRAME' : DISP.body !== '3d' ? '3D OFF (BODY MODEL ABOVE)' : '3D NOT RUNNING (2D FALLBACK)'; }, 500);
 }
 
 /* ---------------- clock, resize, idle lock */
 function tick() { var n = new Date(); $('clock').textContent = n.toLocaleDateString('de-DE') + '  ' + n.toLocaleTimeString('de-DE'); }
 var rzT = null;
-function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { drawBg(); if (!$('app').hidden) { framePanels(); if (D) { if (pv('pTime')) drawTimeline(); if (pv('pLab')) renderMarkers(); if (pv('pAct')) drawActivity(); if (pv('pProv')) drawCosts(); if (pv('pBody')) bodyLayout(); } } }, 120); }
+function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { drawBg(); if (!$('app').hidden) { framePanels(); if (D) { if (pv('pTime')) drawTimeline(); if (pv('pLab')) renderMarkers(); if (pv('pAct')) drawActivity(); if (pv('pProv')) drawCosts(); if (pv('pBody')) bodyLayout(); } hudKick(); } }, 120); }
+/* (re)start the HUD loops after a settings change or resize; with animations off each draws once and stops */
+function hudKick() { if ($('app').hidden) return; startTitle(); if (CORE && !coreAnim) { coreAnim = true; requestAnimationFrame(coreLoop); } if (BODY.fig && !BODY.run) { BODY.run = true; requestAnimationFrame(bodyLoop); } }
 
 /* ---------------- header title (same look as the J.A.R.V.I.S. HUD title: spaced orange letters, glow, white shine sweep) */
 var TITLE_RUN = false;
@@ -206,7 +219,7 @@ function titleLoop() {
   var px = cx - sw / 2; g.textAlign = 'left'; g.fillStyle = 'rgba(255,154,61,.85)';
   parts.forEach(function (q) { g.font = fnt(q[0]); g.fillText(q[1], px, ty + 41); px += g.measureText(q[1]).width; });
   tx(g, 'HEALTHVIEW // OPEN SOURCE', cx, ty + 53, 9, 'rgba(180,230,255,.6)', 'center');
-  setTimeout(function () { requestAnimationFrame(titleLoop); }, 50);
+  if (!hudNext(titleLoop, 50)) TITLE_RUN = false;
 }
 function startTitle() { if (!TITLE_RUN) { TITLE_RUN = true; requestAnimationFrame(titleLoop); } }
 /* redraw the canvases once IBM Plex Mono has loaded */

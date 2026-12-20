@@ -213,7 +213,7 @@ function coreLoop() {
   tx(g, 'LATEST VALUES OK', cx, cy + Rr * .22 + 6, 9, DIM, 'center');
   var bad = CORE.sys.filter(function (s) { return s.worst >= 2; }).length;
   tx(g, bad ? bad + ' BODY SYSTEM(S) NEED ATTENTION' : 'NO SYSTEM ABOVE MILD', cx, H - 3, 10, bad ? O : G, 'center');
-  setTimeout(function () { requestAnimationFrame(coreLoop); }, 40);
+  if (!hudNext(coreLoop, 40)) coreAnim = null;
 }
 function coreHit(e) { var c = $('cCore'), r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 36;
   CHITS.forEach(function (h) { var d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }); return best; }

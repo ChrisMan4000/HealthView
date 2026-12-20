@@ -1,8 +1,20 @@
 /* HealthView dashboard - state, constants, helpers, background, HUD box. Part 1 of 7: load order is set in index.html. */
 'use strict';
-var VERSION = 'v1.82';
+var VERSION = 'v1.85';
 var KB = window.HV_KB || {};
 var DEMO = false, TOKEN = null, D = null, TEXTS = null, SEL = null, lastAct = Date.now();
+/* display saver (Settings > DISPLAY, localStorage 'hvDisp'): fps = HUD-wide frame cap (0 = screen rate), level = 3D detail,
+   body = '3d' | '2d' (picture) | 'line' (simple outline, lightest), anim = 'on' | 'low' (10 FPS) | 'off' (draw once, move only under the mouse) */
+var DISP_DEF = {fps: 0, level: 3, body: '3d', anim: 'on'}, DISP_ECO = {fps: 15, level: 1, body: 'line', anim: 'off'}, DISP = Object.assign({}, DISP_DEF);
+try { Object.assign(DISP, JSON.parse(localStorage.getItem('hvDisp') || '{}')); } catch (e) {}
+/* schedule the next frame of a HUD loop. base = normal ms between frames (0 = every screen frame); keep = run even with animations off.
+   Returns false when the loop should stop (animations off). */
+function hudNext(fn, base, keep) {
+  if (DISP.anim === 'off' && !keep) return false;
+  var m = DISP.anim === 'low' ? Math.max(base, 100) : base; if (DISP.fps > 0) m = Math.max(m, 1000 / DISP.fps);
+  if (m) setTimeout(function () { requestAnimationFrame(fn); }, m); else requestAnimationFrame(fn);
+  return true;
+}
 var CAT = {lab: ['LAB RESULTS', '#ff9a3d'], imaging: ['IMAGING', '#7fdcff'], treatment: ['TREATMENT', '#8fe6b8'],
   vaccination: ['VACCINATION', '#b9a7ff'], dental: ['DENTAL', '#ffd166'], sleep: ['SLEEP', '#6fb6ff'],
   prescription: ['PRESCRIPTION', '#ff9a3d'], care: ['CARE / PFLEGE', '#e39ad6'], legal: ['FORMS', '#8aa4b0'],
@@ -77,6 +89,26 @@ function drawBg() {
   for (var i = 0; i < W * H / 900; i++) { g.fillStyle = 'rgba(0,0,0,' + (0.2 + Math.random() * .4) + ')'; g.fillRect(Math.random() * W, Math.random() * H, 1, 1); }
 }
 
+/* ---------------- small rugged box for buttons (copied from the J.A.R.V.I.S. HUD settings rug(), same look as its gear button) */
+function rug(e) {
+  var c = e.querySelector(':scope>canvas.rbx'); if (!c) { c = document.createElement('canvas'); c.className = 'rbx'; e.insertBefore(c, e.firstChild); }
+  var W = e.offsetWidth, H = e.offsetHeight, d = window.devicePixelRatio || 1, Rn = Math.random, i, n, g; if (!W || !H) return;
+  c.width = W * d; c.height = H * d; var x = c.getContext('2d'); x.scale(d, d);
+  var cs = Math.min(12, H / 4), P = function (o) { return [[cs + o, o], [W - o, o], [W - o, H - cs - o], [W - cs - o, H - o], [o, H - o], [o, cs + o]]; };
+  var poly = function (p) { x.beginPath(); p.forEach(function (q, k) { if (k) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.closePath(); };
+  poly(P(1)); g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(16,36,50,.94)'); g.addColorStop(1, 'rgba(4,11,17,.96)'); x.fillStyle = g; x.fill();
+  x.save(); x.clip(); g = x.createLinearGradient(0, 0, 0, H * .35); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H * .35);
+  x.fillStyle = 'rgba(255,255,255,.025)'; for (var y = 0; y < H; y += 3) x.fillRect(0, y, W, 1);
+  for (i = 0, n = W * H / 260; i < n; i++) { x.fillStyle = Rn() < .5 ? 'rgba(200,235,255,' + (Rn() * .1) + ')' : 'rgba(0,0,0,' + (Rn() * .25) + ')'; x.fillRect(Rn() * W, Rn() * H, Rn() * 1.6, Rn() * 1.6); }
+  x.restore();
+  x.lineWidth = 1; x.strokeStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.moveTo(3, H - 4); x.lineTo(3, cs + 3); x.lineTo(cs + 3, 3); x.lineTo(W - 4, 3); x.stroke();
+  x.strokeStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.moveTo(W - 3, 4); x.lineTo(W - 3, H - cs - 3); x.lineTo(W - cs - 3, H - 3); x.lineTo(4, H - 3); x.stroke();
+  x.strokeStyle = C; x.globalAlpha = .85; x.lineWidth = 1.1; var p = P(.5);
+  for (i = 0; i < p.length; i++) { var a = p[i], b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, L / 7 | 0), pen = 0; x.beginPath();
+    for (var k = 0; k <= m; k++) { var t = k / m, px = a[0] + (b[0] - a[0]) * t + (Rn() - .5) * .9, py = a[1] + (b[1] - a[1]) * t + (Rn() - .5) * .9; if (Rn() < .03 && k) { pen = 0; continue; } if (pen) x.lineTo(px, py); else x.moveTo(px, py); pen = 1; } x.stroke(); }
+  x.globalAlpha = 1;
+}
+function rugAll() { document.querySelectorAll('.rug').forEach(rug); }
 /* ---------------- worn HUD box (ported from the J.A.R.V.I.S. HUD box style "E") */
 function frame(pn) {
   var cv = pn.querySelector('canvas.fr'); if (!cv) { cv = el('canvas', 'fr'); pn.insertBefore(cv, pn.firstChild); }
@@ -117,7 +149,7 @@ function frame(pn) {
   o.textAlign = 'left'; o.fillStyle = col; o.fillText(ttl, P + 28, P + 24);
   o.strokeStyle = col; o.lineWidth = 1.5; o.globalAlpha = .7; o.beginPath(); o.moveTo(P + 28, P + 34); o.lineTo(P + w - 18, P + 34); o.stroke(); o.globalAlpha = 1;
 }
-function framePanels() { document.querySelectorAll('.pn:not([hidden])').forEach(frame); }
+function framePanels() { document.querySelectorAll('.pn:not([hidden])').forEach(frame); rugAll(); }
 /* a panel that grows or shrinks with its content (tablets, phones) gets its frame redrawn */
 var FRAME_RO = window.ResizeObserver ? new ResizeObserver(function (es) { es.forEach(function (e) { var pn = e.target, k = pn.clientWidth + 'x' + pn.clientHeight; if (!pn.hidden && pn.clientHeight && pn._fk !== k) { pn._fk = k; frame(pn); } }); }) : null;
 if (FRAME_RO) document.querySelectorAll('.pn').forEach(function (pn) { FRAME_RO.observe(pn); });

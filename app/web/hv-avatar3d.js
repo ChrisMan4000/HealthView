@@ -124,10 +124,10 @@ if (R) {
   const ORG = {lungs: 'lungs', liver: 'liver', stomach: 'stomach', kidney: 'kidney', metab: 'smallint', head: 'brain', uro: 'kidney'};
   let meshes = {}, heart = null, tint = {};
   /* display quality: refresh-rate cap + model complexity (set in Settings > DISPLAY, stored in localStorage 'hvDisp') */
-  let capMs = 0, lastGate = 0, Q0 = {fps: 0, level: 3};
+  let capMs = 0, lastGate = 0, dirty = 3, Q0 = {fps: 0, level: 3, anim: 'on'};
   try { Object.assign(Q0, JSON.parse(localStorage.getItem('hvDisp') || '{}')); } catch (e) {}
   const QL = {1: {r: .6, hide: ['mucosa', 'smallint', 'colon', 'bronchi', 'kidney']}, 2: {r: 1, hide: ['mucosa', 'bronchi']}, 3: {r: 1.5, hide: []}, 4: {r: 2, hide: []}};
-  HV3D.setQuality = q => { Q0 = Object.assign(Q0, q || {}); capMs = Q0.fps > 0 && Q0.fps < 60 ? 1000 / Q0.fps : 0; const L = QL[Q0.level] || QL[3];
+  HV3D.setQuality = q => { Q0 = Object.assign(Q0, q || {}); capMs = Q0.fps > 0 && Q0.fps < 60 ? 1000 / Q0.fps : 0; if (Q0.anim === 'low') capMs = Math.max(capMs, 100); dirty = 3; const L = QL[Q0.level] || QL[3];
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, L.r)); Object.keys(meshes).forEach(k => { meshes[k].visible = L.hide.indexOf(k) < 0; }); };
   HV3D.setQuality({});
 
@@ -158,13 +158,15 @@ if (R) {
   function fit() {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return false;
     if (cv.width !== Math.round(w * R.getPixelRatio()) || cv.height !== Math.round(h * R.getPixelRatio())) {
-      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = 3;
       d0 = (1.9 / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     }
     return true;
   }
   R.setAnimationLoop(() => {
     if (document.hidden || !HV3D.ready || !fit()) return;
+    if (Q0.anim === 'off' && !par().hov && dirty <= 0) return;   // animations off: draw a few frames, then only while the mouse is on the body
+    if (dirty > 0) dirty--;
     if (capMs) { const n0 = performance.now(); if (n0 - lastGate < capMs - 2) return; lastGate = n0; }
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000), t = now / 1000; last = now;
     fN++; if (!fT) fT = now; if (now - fT >= 500) { HV3D.fps = Math.round(fN * 1000 / (now - fT)); fN = 0; fT = now; }
@@ -208,8 +210,13 @@ if (R) {
       o[k] = [Math.max(4, Math.min(W - 4, (v3.x + 1) / 2 * W)), Math.max(4, Math.min(H - 4, (1 - v3.y) / 2 * H))]; }
     return o;
   };
+  HV3D.stop = () => {  // body model switched away from 3D: stop drawing and give the memory back
+    HV3D.ready = false; HV3D.dead = true; R.setAnimationLoop(null);
+    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
+    R.dispose(); R.forceContextLoss(); const n = cv.cloneNode(false); cv.replaceWith(n);   // a lost WebGL canvas cannot be reused
+  };
   HV3D.setColors = map => {  // glow organs that have out-of-range values
-    tint = {};
+    tint = {}; dirty = 3;
     for (const id in map) { const k = ORG[id]; if (!k || !meshes[k]) continue; tint[k] = 1; meshes[k].material.emissive = new THREE.Color(map[id]); }
     ['lungs', 'liver', 'stomach', 'kidney', 'smallint', 'brain'].forEach(k => { if (!tint[k] && meshes[k]) { meshes[k].material.emissive = new THREE.Color(0); meshes[k].material.emissiveIntensity = 0; } });
   };

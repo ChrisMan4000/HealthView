@@ -36,9 +36,11 @@ a{color:var(--c2)}
 #top{display:grid;grid-template-columns:1fr minmax(520px,760px) 1fr;align-items:center;gap:20px;padding:2px 6px 0;min-height:96px;flex:none}
 .hl{display:flex;align-items:center;gap:18px;min-width:0}
 .icons{display:flex;gap:8px;align-self:flex-start;margin-top:2px}
-.ib{box-sizing:border-box;width:40px;height:40px;padding:5px;background:rgba(0,16,26,.55);border:1px solid rgba(25,211,255,.35);opacity:.85;image-rendering:pixelated}
-.ib:hover{opacity:1;border-color:rgba(255,154,61,.9);background:rgba(255,154,61,.08)}
-.ib svg{width:100%;height:100%;display:block}
+/* header buttons: same as the J.A.R.V.I.S. HUD gear (rugged box drawn by rug(), thin line icon, cyan; hover = green, gear turns) */
+.ib{box-sizing:border-box;width:40px;height:40px;padding:0;display:grid;place-items:center;background:transparent;border:0;color:rgb(60,190,235);cursor:pointer}
+.rug{position:relative;isolation:isolate}.rug>canvas.rbx{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.ib svg{width:22px;height:22px;display:block;transition:transform .6s}
+.ib:hover{color:#8fe6b8}#bSet:hover svg{transform:rotate(90deg)}
 #hTitle{width:100%;height:96px;display:block;cursor:default}
 .sub{font-size:10px;letter-spacing:.22em;color:var(--dim)}
 #ver{color:rgba(255,154,61,.8)}
@@ -52,8 +54,9 @@ a{color:var(--c2)}
 .blood .drop{width:18px;height:18px;background:var(--r);border-radius:0 50% 50% 50%;transform:rotate(45deg);box-shadow:0 0 12px var(--r)}
 .blood.unset #pBloodV{color:rgba(255,180,180,.6);font-size:14px;letter-spacing:.12em}
 .hr{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-#q{width:280px;font:12px var(--f);background:rgba(0,16,26,.7);color:#cfefff;border:1px solid rgba(25,211,255,.35);padding:6px 8px;letter-spacing:.06em}
-#q:focus{outline:none;border-color:var(--o)}
+#q{width:280px;font:12px var(--f);background:#061520;color:rgb(60,190,235);border:1px solid rgba(60,190,235,.35);padding:6px 8px;letter-spacing:.06em}
+#q::placeholder{color:rgba(60,190,235,.5)}
+#q:focus{outline:none;border-color:#8fe6b8}
 #clock{color:var(--c2);font-size:22px;letter-spacing:.14em;text-shadow:0 0 10px rgba(25,211,255,.5)}
 #topStats{display:flex;gap:22px;color:var(--dim);font-size:11px;letter-spacing:.1em;padding:6px 14px 0;white-space:nowrap;overflow:hidden;flex:none}
 #topStats b{color:var(--c2);font-weight:normal;font-size:14px}
@@ -486,6 +489,7 @@ button,.ib{touch-action:manipulation}
 .dial input[type=range]{-webkit-appearance:none;appearance:none;height:6px;padding:0;border:0;background:linear-gradient(90deg,var(--o) var(--p,50%),rgba(60,190,235,.2) var(--p,50%));outline:0;margin:8px 0}
 .dial input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--o);cursor:pointer;box-shadow:0 0 8px var(--o)}
 .dial input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--o);cursor:pointer}
+.seg{display:flex;margin:4px 0}.seg button{flex:1;padding:4px 0;border:1px solid rgba(60,190,235,.35);background:rgba(0,0,0,.25);color:rgb(60,190,235);font:inherit;font-size:10px;letter-spacing:.12em;cursor:pointer;margin-left:-1px}.seg button.on{background:rgba(60,190,235,.75);color:#02060a}
 .scard .live{font-size:10.5px;letter-spacing:.12em;color:#8fe6b8;margin-top:2px}
 .flist .fr{display:flex;justify-content:space-between;gap:8px;padding:4px 6px;border:1px solid rgba(60,190,235,.18);margin:3px 0;font-size:11.5px;overflow-wrap:anywhere}
 

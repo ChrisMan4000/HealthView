@@ -171,7 +171,7 @@
     applyKB();
     walk(document.body);
     var b = document.getElementById('bLang');
-    if (b) { b.textContent = btnLabel(); b.title = l === 'de' ? 'Sprache: Deutsch (Klick = English)' : 'Language: English (click = Deutsch)'; }
+    if (b) { b.textContent = btnLabel(); if (window.rug) window.rug(b); b.title = l === 'de' ? 'Sprache: Deutsch (Klick = English)' : 'Language: English (click = Deutsch)'; }
     try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     try { window.dispatchEvent(new CustomEvent('hv-lang', { detail: l })); } catch (e) {}
   }
@@ -181,8 +181,8 @@
     var lock = document.getElementById('bLock');
     if (!lock || document.getElementById('bLang')) return;
     var b = document.createElement('button');
-    b.className = 'ib'; b.id = 'bLang'; b.type = 'button';
-    b.style.cssText = 'font:700 12px/1 monospace;color:#7fdcff;letter-spacing:1px';
+    b.className = 'ib rug'; b.id = 'bLang'; b.type = 'button';
+    b.style.cssText = 'font:700 12px/1 monospace;letter-spacing:1px';
     b.addEventListener('click', function () { setLang(lang === 'de' ? 'en' : 'de'); });
     lock.parentNode.insertBefore(b, lock.nextSibling);
     b.textContent = btnLabel();

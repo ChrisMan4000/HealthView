@@ -321,7 +321,7 @@ def build(data: dict[str, Any], lang: str = 'de') -> bytes:
                                 table([head] + [lab_row(k, latest[k]) for k in keys], widths,
                                       row_colors={i + 1: SEV_COLOR[sevs[k][0]] for i, k in enumerate(keys) if sevs[k][0]}),
                                 Spacer(1, 5)]
-            flow.append(KeepTogether(block) if len(keys) <= 8 else block)
+            flow += [KeepTogether(block)] if len(keys) <= 8 else block   # a long group may split over pages
 
     bc = [k for k in latest if k.startswith('bc_')]
     if bc:

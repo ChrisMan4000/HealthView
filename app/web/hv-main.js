@@ -64,9 +64,21 @@ function avAlpha(im) {  // black -> transparent: keeps only the light, so the pa
   g.putImageData(d, 0, 0); return c;
 }
 function av2d() { if (AVL.bg) return; ['bg', 'shell', 'bone', 'org'].forEach(function (k) { var im = new Image(); im.onload = function () { AVA[k] = avAlpha(im); AVM = null; if (D) bodyLayout(); }; im.src = 'avatar-' + k + '.jpg'; AVL[k] = im; }); }
-setTimeout(function () { if (!(window.HV3D && window.HV3D.ready)) av2d(); }, 5000);   // 2D picture only as fallback when 3D cannot run
+/* body model (Settings > DISPLAY > BODY MODEL): 3D is loaded only when chosen; switching away frees its memory */
+var AV3N = 0;
+function load3d() { if (window.HV3D && (window.HV3D.ready || !window.HV3D.dead)) return; AV3N++;
+  import('./hv-avatar3d.js' + (AV3N > 1 ? '?r=' + AV3N : '')).catch(function () { if (DISP.body === '3d') av2d(); });
+  setTimeout(function () { if (DISP.body === '3d' && !(window.HV3D && window.HV3D.ready)) av2d(); }, 5000); }   // 2D picture only as fallback when 3D cannot run
+function av2dFree() { AVL = {}; AVA = {}; AVM = null; }
+function setBodyMode() {
+  if (DISP.body !== '3d' && window.HV3D && window.HV3D.stop) window.HV3D.stop();
+  if (DISP.body !== '2d') av2dFree();
+  if (DISP.body === '3d') load3d(); else if (DISP.body === '2d') av2d();
+  if (D) bodyLayout();
+}
+setBodyMode();
 window.addEventListener('hv3d', function () { if (D) bodyLayout(); });
-function avReady() { return ['bg', 'shell', 'bone', 'org'].every(function (k) { return !!AVA[k]; }); }
+function avReady() { return DISP.body !== 'line' && ['bg', 'shell', 'bone', 'org'].every(function (k) { return !!AVA[k]; }); }
 var AVZ = {shell: 0, bone: -.035, org: .06};
 var AV_ANCH = AVMETA.anch, AV_AZ = {head: .03, thyroid: .03, lungs: .06, heart: .06, liver: .06, stomach: .06, metab: .06, kidney: .02, uro: .05, spine: -.035};
 function avPath(pts) { var L = [0], A = AVMETA.h / AVMETA.w; for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * A)); return {pts: pts, L: L, tot: L[L.length - 1]}; }
@@ -194,7 +206,7 @@ function bodyLoop() {
     BODY.boxes.forEach(function (b) { var q = an[b.o.a.id]; if (q) b.pt = q; }); drawEcg(g, W, H, t); drawCallouts(g, t, true);
     if (BODY.t3) { var cr = '3D MODEL: Z-ANATOMY // CC BY-SA 4.0'; g.font = '9px IBM Plex Mono,Consolas,monospace';
       tx(g, cr, 8, 8 + g.measureText(cr).width + 10 < W / 2 - (BODY.hintW || 0) / 2 ? H - 6 : 12, 9, DIM, 'left'); }
-    requestAnimationFrame(bodyLoop); return; }
+    if (!hudNext(bodyLoop, BODY.t3 && DISP.fps > 0 ? 1000 / DISP.fps : 0, AVPAR.hov)) BODY.run = false; return; }
   if (!BODY.cache) BODY.cache = bodyStatic(fig);
   g.drawImage(BODY.cache, 0, 0, W, H);
   /* scan band */
@@ -204,7 +216,7 @@ function bodyLoop() {
   /* platform rotation */
   var fy = fig.P(0, 1)[1] + 4; g.strokeStyle = 'rgba(255,154,61,.6)'; g.lineWidth = 2; for (var q = 0; q < 6; q++) { var a0 = t * .6 + q * Math.PI / 3; g.beginPath(); g.ellipse(fig.cx, fy, fig.S * .2, fig.S * .028, 0, a0, a0 + .5); g.stroke(); } g.lineWidth = 1;
   drawCallouts(g, t, false);
-  setTimeout(function () { requestAnimationFrame(bodyLoop); }, 40);
+  if (!hudNext(bodyLoop, 40, AVPAR.hov)) BODY.run = false;
 }
 function ecgAt(b) { function g(c, w) { var d = (b - c) / w; return Math.exp(-d * d); }
   return .16 * g(.02, .022) - .30 * g(.106, .006) + 2.1 * g(.12, .0075) - .65 * g(.135, .007) + .42 * g(.30, .045); }
@@ -242,8 +254,8 @@ function bodyHit(e) { var r = $('cBody').getBoundingClientRect(), x = e.clientX 
 function bodyEvents() {
   var c = $('cBody');
   c.addEventListener('mousemove', function (e) { var r = c.getBoundingClientRect(); AVPAR.mx = (e.clientX - r.left) / r.width; AVPAR.my = (e.clientY - r.top) / r.height; AVPAR.hov = true; var h = bodyHit(e); BODY.boxes.forEach(function (b) { b.hover = b === h; }); c.style.cursor = h ? 'pointer' : '';
-    if (h) showTip(e.clientX, e.clientY, [h.o.a.name, 'CLICK = DETAILS']); else hideTip(); });
-  c.addEventListener('mouseleave', function () { AVPAR.hov = false; hideTip(); BODY.boxes.forEach(function (b) { b.hover = false; }); });
+    if (h) showTip(e.clientX, e.clientY, [h.o.a.name, 'CLICK = DETAILS']); else hideTip(); hudKick(); });
+  c.addEventListener('mouseleave', function () { AVPAR.hov = false; hideTip(); BODY.boxes.forEach(function (b) { b.hover = false; }); hudKick(); });
   c.addEventListener('click', function (e) { var h = bodyHit(e); if (h) openArea(h.o); });
   c.addEventListener('wheel', function (e) { if (!BODY.t3) return; e.preventDefault(); var r = c.getBoundingClientRect();
     if (AVPAR.zoom <= 1.01) AVPAR.zf = (e.clientY - r.top) / r.height;

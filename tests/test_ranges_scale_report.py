@@ -270,6 +270,16 @@ class ReportTests(unittest.TestCase):
             self.assertTrue(pdf.startswith(b'%PDF'), lang)
             self.assertGreater(len(pdf), 1500, lang)
 
+    def test_a_group_with_more_than_eight_markers_builds_a_pdf(self):
+        try:
+            import reportlab  # noqa: F401
+        except ImportError:
+            self.skipTest('reportlab not installed')
+        for n in (8, 9, 80):                              # 80 rows do not fit on one page
+            labs = [{'key': 'k%d' % i, 'label': 'Marker %d' % i, 'group': 'Blood', 'value': i + 1,
+                     'unit': 'g/l', 'date': '2026-01-02'} for i in range(n)]
+            self.assertTrue(report.build({'person': {}, 'labs': labs}, 'de').startswith(b'%PDF'), n)
+
     def test_an_empty_record_still_builds_a_pdf(self):
         try:
             import reportlab  # noqa: F401
